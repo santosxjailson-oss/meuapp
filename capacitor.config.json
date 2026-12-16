@@ -1,0 +1,11 @@
+{
+  "appId": "com.jal.treino24",
+  "appName": "Treino 24",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

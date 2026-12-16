@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<title>Treino 24</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topline">
+      <div class="brand"><small id="dateLabel">Carregando...</small><strong id="screenTitle">Hoje</strong></div>
+      <button class="avatar" id="quickSettings" aria-label="Abrir ajustes">JS</button>
+    </div>
+  </header>
+  <main>
+    <section class="screen active" id="screen-home"></section>
+    <section class="screen" id="screen-history"></section>
+    <section class="screen" id="screen-progress"></section>
+    <section class="screen" id="screen-plan"></section>
+    <section class="screen" id="screen-settings"></section>
+  </main>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <button data-screen="home" class="active" aria-label="Hoje"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M9 20v-6h6v6"/></svg>Hoje</button>
+    <button data-screen="history" aria-label="Histórico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Histórico</button>
+    <button data-screen="progress" aria-label="Evolução"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/><path d="m4 8 6-4 6 6 6-5"/></svg>Evolução</button>
+    <button data-screen="plan" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v13H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Plano</button>
+    <button data-screen="settings" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3.1 14H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Ajustes</button>
+  </div>
+</nav>
+
+<div class="runner-back" id="runnerBack" aria-hidden="true">
+  <div class="runner" id="runner"><div id="runnerContent"></div></div>
+</div>
+
+<div class="sheet-back" id="sheetBack">
+  <div class="sheet" id="sheet"><div class="sheet-handle"></div><div id="sheetContent"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

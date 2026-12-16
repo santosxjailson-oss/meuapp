@@ -1,0 +1,10 @@
+{
+  "name": "Treino 24",
+  "short_name": "Treino 24",
+  "description": "Gestão de treino, progressão e evolução corporal em 24 semanas.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#0b1220",
+  "icons": []
+}

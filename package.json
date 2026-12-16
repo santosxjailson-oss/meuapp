@@ -1,0 +1,21 @@
+{
+  "name": "treino24",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Treino 24 - app mobile offline com Capacitor e IndexedDB",
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync android",
+    "cap:copy": "cap copy android",
+    "android": "cap open android",
+    "doctor": "cap doctor android"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.5.2",
+    "@capacitor/cli": "8.5.2"
+  }
+}
