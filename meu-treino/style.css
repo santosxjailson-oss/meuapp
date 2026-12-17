@@ -49,6 +49,29 @@ label>*{font-size:var(--fs-body);color:var(--ink)}
 .chk{display:flex;gap:var(--sp-12);align-items:center;min-height:var(--touch);font-size:var(--fs-body);color:var(--ink)}
 .chk input{width:var(--icon);min-height:var(--icon);height:var(--icon);accent-color:var(--act)}
 
+/* Chave liga/desliga e linhas de preferência */
+input.switch{appearance:none;flex:none;width:var(--switch-w);height:var(--switch-h);min-height:0;margin:0;padding:var(--sp-2);border:0;border-radius:var(--radius-pill);background:var(--check-line);cursor:pointer;transition:background var(--dur-fast)}
+input.switch::before{content:"";display:block;width:calc(var(--switch-h) - var(--sp-4));height:calc(var(--switch-h) - var(--sp-4));border-radius:var(--radius-round);background:var(--on-act);box-shadow:var(--shadow-segment);transition:transform var(--dur-fast)}
+input.switch:checked{background:var(--act)}
+input.switch:checked::before{transform:translateX(calc(var(--switch-w) - var(--switch-h)))}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-16);min-height:var(--control);font-size:var(--fs-body);color:var(--ink);cursor:pointer}
+.opt+.opt{border-top:1px solid var(--line)}
+
+/* Tela de perfil */
+.profile{display:grid;gap:var(--sp-12);grid-template-columns:minmax(0,1fr)}
+.profile>.card{display:grid;gap:var(--sp-14);align-content:start}
+.profile .head{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);flex-wrap:wrap}
+.profile .metrics{grid-template-columns:repeat(3,1fr)}
+.badge{padding:var(--sp-4) var(--sp-10);border-radius:var(--radius-pill);background:var(--fill);color:var(--mute);font-size:var(--fs-label);font-weight:var(--fw-semibold)}
+.badge.on{background:var(--soft);color:var(--act)}
+.field{display:flex;gap:var(--sp-8);align-items:center}
+.field input{flex:1}
+.btn.wide{width:100%;text-align:center}
+label.file{display:grid;place-items:center;font-size:var(--fs-body);color:var(--ink);font-weight:var(--fw-semibold);cursor:pointer}
+label.file:focus-within{outline:2px solid var(--act);outline-offset:2px}
+.more summary{min-height:var(--touch);display:flex;align-items:center;cursor:pointer;color:var(--act);font-size:var(--fs-small);font-weight:var(--fw-semibold)}
+@media(min-width:900px){.profile{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.profile>.card:nth-child(2){grid-row:span 2}}
+
 /* Progresso */
 progress{width:100%;height:6px;border:none;border-radius:var(--radius-xs);overflow:hidden;background:var(--fill);accent-color:var(--act)}
 progress::-webkit-progress-bar{background:var(--fill)}

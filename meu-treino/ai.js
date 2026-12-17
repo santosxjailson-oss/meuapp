@@ -8,14 +8,14 @@ const aiButton=kind=>aiConfig().key?`<button class="btn" data-ai="${kind}">Monta
 
 function aiSettings(){
   const c=aiConfig();
-  return `<section class="card end"><h2>Inteligência artificial</h2>
-    <p class="mute">Provedor: OpenAI. ${c.key?'Chave salva, terminada em '+esc(c.key.slice(-4))+'.':'Sem chave salva.'}</p>
-    <label>Chave de API<input type="password" id="aikey" autocomplete="off" spellcheck="false" placeholder="${c.key?'Digite para trocar':'sk-…'}"></label>
-    <label class="chk"><input type="checkbox" id="aishow">Mostrar o que estou digitando</label>
-    <label class="chk"><input type="checkbox" id="aiauto" ${c.auto?'checked':''}>Aplicar sem revisar (dá para desfazer logo depois)</label>
-    <div class="row"><button class="btn main" data-ai="save">Salvar</button>${c.key?'<button class="btn" data-ai="test">Testar conexão</button><button class="btn red" data-ai="forget">Apagar chave</button>':''}</div>
+  return `<section class="card"><div class="head"><h2>Inteligência artificial</h2><span class="badge${c.key?' on':''}">${c.key?'Chave salva':'Desligada'}</span></div>
+    <p>Monta treino e dieta, organiza importações e busca imagens.</p>
+    <label>${c.key?'Trocar a chave da OpenAI (atual termina em '+esc(c.key.slice(-4))+')':'Chave da OpenAI'}<span class="field"><input type="password" id="aikey" autocomplete="off" spellcheck="false" placeholder="sk-…"><button type="button" class="link" data-ai="show" aria-pressed="false">Mostrar</button></span></label>
+    <button class="btn main wide" data-ai="save" disabled>Salvar chave</button>
+    ${c.key?'<div class="row"><button class="btn" data-ai="test">Testar conexão</button><button class="btn red" data-ai="forget">Apagar chave</button></div>':'<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Criar uma chave na OpenAI →</a>'}
     <p class="mute" id="aistatus" role="status"></p>
-    <p class="mute">A chave fica só neste navegador e não entra no backup. Use uma chave exclusiva para este app, com limite de gastos. Ao usar a IA, seu pedido e a ficha ou a dieta são enviados à OpenAI, que cobra pelo uso. Com a chave salva, exercícios sem imagem têm uma buscada automaticamente, no Free Exercise DB e no Wikimedia Commons.</p></section>`;
+    <div class="opts-list">${toggle('id="aiauto"','Aplicar sugestões sem revisar',c.auto)}</div>
+    <details class="more"><summary>Privacidade e custos</summary><p class="mute">A chave fica só neste navegador e não entra na cópia dos dados. Use uma chave exclusiva, com limite de gastos. Ao usar a IA, seu pedido e a ficha ou a dieta vão para a OpenAI, que cobra pelo uso. Com a chave salva, exercícios sem imagem têm uma buscada automaticamente, no Free Exercise DB e no Wikimedia Commons.</p></details></section>`;
 }
 
 /* chamada */
@@ -188,9 +188,12 @@ function aiApply(result){
 app.addEventListener('click',async ev=>{
   const a=ev.target.closest('[data-ai]')?.dataset.ai;if(!a||!ready)return;
   if(AI_KINDS[a])return aiOpen(a);
-  if(a==='save'){
+  if(a==='show'){
+    const button=ev.target.closest('[data-ai]'),show=$('aikey').type==='password';
+    $('aikey').type=show?'text':'password';button.textContent=show?'Ocultar':'Mostrar';button.setAttribute('aria-pressed',show);
+  }else if(a==='save'){
     const key=$('aikey').value.trim();
-    if(aiSave({auto:$('aiauto').checked,...(key?{key}:{})})){render();toast('Preferências de IA salvas.')}
+    if(key&&aiSave({key})){render();toast('Chave salva neste navegador.')}
   }else if(a==='forget'){
     localStorage.removeItem(AI_STORE);render();toast('Chave apagada deste navegador.');
   }else if(a==='test'){
@@ -201,4 +204,6 @@ app.addEventListener('click',async ev=>{
     }catch(err){out.textContent=err.message}
   }
 });
-app.addEventListener('change',ev=>{if(ev.target.id==='aishow')$('aikey').type=ev.target.checked?'text':'password'});
+app.addEventListener('change',ev=>{if(ev.target.id==='aiauto')aiSave({auto:ev.target.checked})});
+app.addEventListener('input',ev=>{if(ev.target.id==='aikey')app.querySelector('[data-ai=save]').disabled=!ev.target.value.trim()});
+app.addEventListener('keydown',ev=>{if(ev.target.id==='aikey'&&ev.key==='Enter')app.querySelector('[data-ai=save]').click()});
