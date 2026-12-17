@@ -115,6 +115,12 @@
   --content-w:720px;
   --dialog-w:460px;
   --toast-w:440px;
+  --results-h:232px;    /* lista de resultados de busca */
+  --ring:56px;          /* anel de calorias da dieta */
+  --tl-dot:12px;        /* marcador da linha do tempo */
+  --dock:88px;          /* altura livre acima da nav no celular (aviso e botão fixo) */
+  --dock-fab:148px;     /* aviso acima do botão fixo */
+  --grab:36px;          /* alça do painel inferior */
 
   /* ---------- Efeitos ---------- */
   --glass:blur(24px) saturate(180%);
@@ -126,8 +132,10 @@
 
   /* ---------- Movimento ---------- */
   --dur-fast:.25s;
+  --dur-slow:.6s;       /* preenchimento do anel de calorias */
 
   /* ---------- Camadas ---------- */
+  --z-sticky:5;         /* resumo fixo da dieta */
   --z-float:15;
   --z-nav:30;
 

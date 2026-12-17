@@ -32,7 +32,7 @@ function render(){
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
   if(day==null)day=pickDay();
-  app.innerHTML=({inicio,treino,ficha,evolucao,perfil})[view]();
+  app.innerHTML=({inicio,treino,ficha,evolucao,perfil,dieta:dieta.view})[view]();
   if(view==='evolucao')draw();
   if(view==='treino')highlight();else wake();
 }
@@ -105,6 +105,9 @@ const startClock=()=>{clockId||=setInterval(step,250)};
 const rest=n=>{if(!(n>0))return;enableSound();alerted=false;restEnd=Date.now()+n*1000;$('rest').hidden=false;tick();startClock()};
 $('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){restEnd=0;$('rest').hidden=true}else{alerted=false;restEnd=Math.max(Date.now(),Math.max(Date.now(),restEnd)+t*1000);tick()}};
 
+/* módulo de dieta */
+const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK});
+
 /* ações */
 const savePlan=d=>put('plan/'+d,plan[d]);
 function editEx(i){
@@ -126,6 +129,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]')
 const prog=()=>{highlight();$('prog').style.width=frac()+'%';$('prog').parentNode.setAttribute('aria-valuenow',Math.round(frac()))};
 app.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b||!ready)return;
+  if(view==='dieta')return dieta.click(b);
   if(b.dataset.day){day=+b.dataset.day;if(view==='treino')cur=null;render();app.querySelector(`[data-day="${day}"]`)?.focus();return}
   const a=b.dataset.a,i=+(b.closest('[data-e]')?.dataset.e??-1),e=cur?.entries?.[i];
   if(a==='launch')launch(b.dataset.k);
@@ -161,17 +165,19 @@ app.addEventListener('click',ev=>{
 });
 app.addEventListener('input',ev=>{
   const t=ev.target;if(!ready)return;
+  if(view==='dieta')return dieta.input(t);
   if(t.dataset.v){const c=t.value.replace(t.dataset.v==='kg'?/[^\d.,]/g:/\D/g,'');if(c!==t.value)t.value=c;cur.entries[+t.closest('[data-e]').dataset.e].sets[+t.closest('[data-s]').dataset.s][t.dataset.v]=num(c)??'';saveCur()}
   else if(t.dataset.f){if(t.id==='cardio')t.value=t.value.replace(/\D/g,'');cur[t.dataset.f]=t.value;saveCur()}
 });
 app.addEventListener('change',ev=>{
   const t=ev.target;
+  if(view==='dieta')return dieta.change(t);
   if(t.id==='date'&&t.value&&t.value<=today()){date=t.value===today()?null:t.value;day=toD(t.value).getDay();if(!items(day).length&&!sess[t.value+'-'+day])day=cur.day;cur=null;render()}
   else if(t.id==='exsel'){exSel=t.value;draw()}else if(t.id==='per'){per=t.value;render()}
 });
 const route=()=>{
   const h=location.hash.slice(1);
-  view=['treino','ficha','evolucao','perfil'].includes(h)?h:'inicio';
+  view=['treino','ficha','dieta','evolucao','perfil'].includes(h)?h:'inicio';
   render();scrollTo(0,0)
 };
 addEventListener('hashchange',route);

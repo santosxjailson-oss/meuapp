@@ -3,6 +3,7 @@ const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
 // `mem` é a cópia em memória de tudo o que está em mt-db. As gravações esperam
 // 400 ms sem alterações e são feitas a partir dela, sem reler o armazenamento.
 let prefs={}, pending=new Map(), mem={}, retry, wait;
+const dietKinds=['diet','dietlog','foods'];
 // Resultados derivados de plan e sess; descartados a cada gravação ou carga.
 let memo={};
 const status=t=>{$('save').textContent=$('save2').textContent=t};
@@ -46,11 +47,13 @@ addEventListener('storage',e=>{
 });
 function loadRecords(all){
   plan={};sess={};memo={};
+  const food=dieta.stores;food.diet={};food.dietlog={};food.foods={};
   for(const [path,value] of Object.entries(all)){
     if(!path.startsWith(prefix))continue;
     const [kind,id]=path.slice(prefix.length).split('/');
     if(kind==='plan')plan[id]=value;
     if(kind==='sessions')sess[id]=value;
+    if(dietKinds.includes(kind))food[kind][id]=value;
   }
 }
 async function connect(){
@@ -74,7 +77,7 @@ async function connect(){
   ready=true;status('Salvo neste navegador');route();
 }
 function backup(){
-  const content=JSON.stringify({version:1,plan,sessions:sess},null,2);
+  const content=JSON.stringify({version:1,plan,sessions:sess,...dieta.stores},null,2);
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
   a.download='meu-treino-'+today()+'.json';a.click();
@@ -97,6 +100,26 @@ function validateBackup(data){
        [s.startedAt,s.duration].some(x=>x!=null&&!Number.isFinite(x)))throw Error();
     records[prefix+'sessions/'+key]=s;
   }
+  // Cópias antigas não têm as coleções da dieta.
+  const text=v=>typeof v==='string',amounts=v=>['kcal','p','c','g'].every(k=>number(v[k]));
+  const food=x=>dict(x)&&text(x.name)&&text(x.unit)&&Number.isFinite(x.qty)&&(x.w===undefined||Number.isFinite(x.w)&&x.w>0)&&amounts(x);
+  const weekdays=d=>d===undefined||Array.isArray(d)&&d.every(n=>Number.isInteger(n)&&n>=0&&n<=6);
+  const items=list=>Array.isArray(list)&&list.every(x=>food(x)&&text(x.id));
+  const meal=m=>dict(m)&&text(m.id)&&text(m.name)&&(m.time==null||text(m.time))&&(m.from===undefined||text(m.from))&&weekdays(m.days)&&items(m.items)&&(m.option===undefined||text(m.option))&&(m.options===undefined||Array.isArray(m.options)&&m.options.every(o=>dict(o)&&text(o.id)&&text(o.name)&&items(o.items)));
+  const meals=list=>Array.isArray(list)&&list.every(meal);
+  const valid={
+    diet:(id,v)=>id==='plan'&&dict(v.goal)&&Object.values(v.goal).every(number)&&(v.tips===undefined||text(v.tips))&&meals(v.meals),
+    dietlog:(id,v)=>/^\d{4}-\d\d-\d\d$/.test(id)&&v.date===id&&text(v.note)&&meals(v.meals),
+    foods:(id,v)=>/^\w+$/.test(id)&&food(v),
+  };
+  for(const kind of dietKinds){
+    if(data[kind]===undefined)continue;
+    if(!dict(data[kind]))throw Error();
+    for(const [id,v] of Object.entries(data[kind])){
+      if(!dict(v)||!valid[kind](id,v))throw Error();
+      records[prefix+kind+'/'+id]=v;
+    }
+  }
   if(!Object.keys(records).length)throw Error();
   return records;
 }
@@ -104,7 +127,10 @@ async function restore(file){
   if(!file)return;
   try{
     const data=JSON.parse(await file.text()),records=validateBackup(data);
-    if(!confirm('Substituir a ficha e todo o histórico deste navegador pela cópia com '+Object.keys(data.sessions).length+' sessões? Exporte os dados atuais antes de continuar.'))return;
+    const kept=dietKinds.filter(k=>data[k]===undefined);
+    if(!confirm('Substituir a ficha'+(kept.length?'':', a dieta')+' e todo o histórico deste navegador pela cópia com '+Object.keys(data.sessions).length+' sessões?'+(kept.length?' A cópia não traz a dieta, então a atual é mantida.':'')+' Exporte os dados atuais antes de continuar.'))return;
+    flush();
+    for(const [path,v] of Object.entries(mem))if(kept.includes(path.slice(prefix.length).split('/')[0]))records[path]=v;
     localStorage.setItem(dbKey,JSON.stringify(records));
     // Descarta gravações pendentes para que pagehide não sobrescreva a cópia restaurada.
     pending.clear();clearTimeout(wait);clearTimeout(retry);location.reload();

@@ -77,6 +77,21 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-card);overflow:hidden}
 .metrics div{background:none;padding:var(--sp-16);box-shadow:inset -1px -1px 0 var(--line)}
 .metrics span{color:var(--mute);font-size:var(--fs-label)}
+.metrics progress{display:block;margin-top:var(--sp-8)}
+/* Compacto: quatro indicadores numa linha, também no celular */
+.metrics.compact{grid-template-columns:repeat(4,1fr)}
+.metrics.compact>div{padding:var(--sp-12) var(--sp-6)}
+.metrics.compact span{display:block;font-size:var(--fs-caption)}
+.metrics.compact strong{font-size:var(--fs-h2)}
+/* Data com setas de dia anterior e próximo */
+/* Caixas de marcar em pílulas, como os dias em que a refeição se repete */
+.checks{display:flex;flex-wrap:wrap;gap:var(--sp-6);border:0;padding:0;margin:0}
+.checks legend{font-size:var(--fs-label);color:var(--mute);margin-bottom:var(--sp-6)}
+.checks label{display:flex;align-items:center;gap:var(--sp-6);min-height:var(--touch);padding:0 var(--sp-12);border-radius:var(--radius-pill);background:var(--fill)}
+.checks input{width:auto;min-height:0;accent-color:var(--act)}
+.daynav{display:flex;gap:var(--sp-6);align-items:center}
+.daynav .btn{padding-inline:var(--sp-18)}
+details>summary{padding:var(--sp-12) 0;cursor:pointer;color:var(--act);font-weight:var(--fw-semibold);font-size:var(--fs-small)}
 .metrics strong,.session strong{display:block;font-size:var(--fs-metric);line-height:var(--lh-snug);letter-spacing:var(--ls-display);font-variant-numeric:tabular-nums}
 
 /* Lista */
@@ -85,6 +100,11 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 .list>*:first-child{border:0}
 .list .t{flex:1}
 .list strong{font-weight:var(--fw-semibold);display:block}
+/* Lista dentro de um cartão e resultados de busca rolável */
+.list.nested{padding:0;margin-top:var(--sp-12)}
+.list.nested>*:first-child{border-top:1px solid var(--line)}
+.list.results{max-height:var(--results-h);overflow:auto;border-radius:var(--radius-input);background:var(--fill);padding:var(--sp-2) var(--sp-12)}
+.list.results:empty{display:none}
 .mv{width:36px;height:var(--touch);border-radius:var(--radius-md);color:var(--mute)}
 
 /* Diálogo */
@@ -95,7 +115,7 @@ dialog .metrics{grid-template-columns:1fr 1fr;box-shadow:none;-webkit-backdrop-f
 dialog .metrics div{padding:var(--sp-12)}
 
 /* Aviso flutuante: desfazer, mensagens e cronômetro de descanso */
-#float{position:fixed;z-index:var(--z-float);left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom));padding:0 var(--sp-16);display:grid;gap:var(--sp-8);justify-items:center;pointer-events:none}
+#float{position:fixed;z-index:var(--z-float);left:0;right:0;bottom:calc(var(--dock) + env(safe-area-inset-bottom));padding:0 var(--sp-16);display:grid;gap:var(--sp-8);justify-items:center;pointer-events:none}
 #float>*{pointer-events:auto;background:var(--toast-bg);color:var(--toast-ink);border-radius:var(--radius-pill);padding:var(--sp-8) var(--sp-10) var(--sp-8) var(--sp-18);display:flex;align-items:center;gap:var(--sp-6);width:min(var(--toast-w),100%);box-shadow:var(--shadow-float)}
 #float button{min-height:var(--touch);padding:var(--sp-6);font-weight:var(--fw-semibold);color:var(--toast-act)}
 #time{flex:1;font-size:var(--fs-timer);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
@@ -118,7 +138,7 @@ dialog .metrics div{padding:var(--sp-12)}
 .row{display:flex;gap:var(--sp-6) var(--sp-18);flex-wrap:wrap;align-items:center}
 
 /* Navegação: barra flutuante embaixo no celular, painel lateral no desktop */
-#nav{position:fixed;z-index:var(--z-nav);inset:auto var(--nav-gap) calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-pill);display:grid;grid-template-columns:repeat(5,1fr);padding:var(--sp-6)}
+#nav{position:fixed;z-index:var(--z-nav);inset:auto var(--nav-gap) calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-pill);display:grid;grid-template-columns:repeat(6,1fr);padding:var(--sp-6)}
 #nav b,#save{display:none}
 #nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--tab-h);border-radius:var(--radius-pill);color:var(--mute);font-size:var(--fs-tab);font-weight:var(--fw-medium)}
 #nav a[aria-current]{color:var(--act);font-weight:var(--fw-strong);background:var(--fill)}
@@ -143,6 +163,8 @@ dialog .metrics div{padding:var(--sp-12)}
 .session .link{width:100%;text-align:left;border-top:1px solid var(--line);padding-top:var(--sp-10);margin-top:var(--sp-6)}
 .grid{display:grid;gap:var(--sp-10);grid-template-columns:minmax(0,1fr)}
 .ex{padding:var(--sp-14) var(--sp-20)}
+.ex .head{flex-wrap:nowrap}
+.ex .head>div{flex:1}
 .ex h3 .toggle{display:flex;width:100%;min-height:36px;align-items:center;justify-content:space-between;gap:var(--sp-12);text-align:left;font-weight:inherit}
 .ex h3 .toggle::after{content:"";flex:none;width:7px;height:7px;margin-right:var(--sp-4);border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ex.open h3 .toggle::after{transform:rotate(-135deg)}
@@ -168,8 +190,87 @@ dialog .metrics div{padding:var(--sp-12)}
 .weeks i{width:100%;max-width:32px;background:var(--act);border-radius:var(--radius-sm)}
 .weeks b{color:var(--ink)}
 
+/* Dieta: resumo com anel de calorias */
+.sum{display:grid;gap:var(--sp-10);padding:var(--sp-14) var(--sp-18);position:sticky;top:var(--sp-8);z-index:var(--z-sticky)}
+.sumrow{display:flex;align-items:center;gap:var(--sp-14)}
+.sumk{flex:1;display:grid;gap:var(--sp-2)}
+.sumk strong{font-size:var(--fs-h3);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.sumk b{font-size:var(--fs-metric);font-weight:var(--fw-bold);letter-spacing:var(--ls-display)}
+.sumfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-4) var(--sp-12);border-top:1px solid var(--line);padding-top:var(--sp-4)}
+.ring{position:relative;flex:none;width:var(--ring);height:var(--ring);display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:var(--fill);stroke-width:3.5}
+.ring .on{stroke:var(--act);stroke-linecap:round}
+.ring .grow{animation:ring-in var(--dur-slow) ease-out}
+@keyframes ring-in{from{stroke-dasharray:var(--from) 100}}
+/* Gráfico de calorias com linha da meta */
+.weeks.kcal{position:relative;padding-inline:0}
+.weeks.kcal span{height:var(--sp-18);line-height:var(--sp-18)}
+.weeks .goal{position:absolute;left:0;right:0;margin:0;border:0;border-top:1.5px dashed var(--mute);opacity:.6}
+.ring span{font-size:var(--fs-label);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
+.macros{display:grid;gap:var(--sp-2);margin:0;font-size:var(--fs-label);font-variant-numeric:tabular-nums}
+.macros div{display:flex;gap:var(--sp-6);justify-content:flex-end}
+.macros dt{color:var(--mute);font-weight:var(--fw-semibold)}
+.macros abbr{text-decoration:none}
+.macros dd{margin:0}
+.macros .mute{font-size:inherit}
+/* Dieta: linha do tempo das refeições */
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-10)}
+.tl li{position:relative;padding-left:var(--sp-24)}
+.tl li::before{content:"";position:absolute;left:calc(var(--tl-dot)/2 - 1px);top:0;bottom:calc(-1 * var(--sp-10));width:2px;background:var(--line)}
+.tl li:last-child::before{bottom:auto;height:var(--sp-24)}
+.tl li::after{content:"";position:absolute;left:0;top:var(--sp-24);width:var(--tl-dot);height:var(--tl-dot);border-radius:var(--radius-round);background:var(--bg);border:2px solid var(--check-line)}
+.tl li.now::after{border-color:var(--act)}
+.tl li.done::after{background:var(--act);border-color:var(--act)}
+.tl li.done .meal:not(.open) h3,.tl li.done .meal:not(.open) .mute{opacity:.6}
+.meal .head{gap:var(--sp-4)}
+.meal h3 small{font-weight:var(--fw-regular);margin-left:var(--sp-4)}
+.meal .more{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);display:grid;place-items:center;color:var(--mute)}
+.meal .ok{flex:none}
+/* Dieta: data em pílula com setas */
+.daynav{gap:var(--sp-2);background:var(--fill);border-radius:var(--radius-pill);padding:var(--sp-2)}
+.daynav>button{width:var(--touch);height:var(--touch);border-radius:var(--radius-round);font-size:var(--fs-h2)}
+.datepill{position:relative;display:block;padding:0 var(--sp-4);font-size:var(--fs-small);font-weight:var(--fw-semibold);color:var(--ink);white-space:nowrap}
+.head .datepill input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;cursor:pointer;padding:0;border:0}
+.datepill input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+.datepill:focus-within{outline:2px solid var(--act);outline-offset:2px;border-radius:var(--radius-pill)}
+/* Dieta: seções recolhíveis e botão fixo */
+.fold{padding:0 var(--sp-18)}
+.fold>summary{display:flex;justify-content:space-between;gap:var(--sp-12);min-height:var(--touch);align-items:center;color:var(--ink);font-size:var(--fs-body);list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .mute{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--fw-regular)}
+.foldbody{display:grid;gap:var(--sp-12);padding-bottom:var(--sp-18)}
+.fab{position:fixed;z-index:var(--z-float);left:0;right:0;bottom:calc(var(--dock) + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+.fab .btn{pointer-events:auto;box-shadow:var(--shadow-float),var(--shadow-action)}
+body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))}
+/* Diálogo como painel: cabeçalho, ações do menu, quantidade e rodapé fixo */
+.sheethead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-12)}
+.sheethead .x{flex:none;width:var(--touch);height:var(--touch);margin:calc(-1 * var(--sp-10)) calc(-1 * var(--sp-10)) 0 0;border-radius:var(--radius-round);font-size:var(--fs-h1);line-height:1;color:var(--mute)}
+.acts{display:grid}
+.act{display:flex;flex-direction:column;align-items:flex-start;min-height:var(--control);padding:var(--sp-12) var(--sp-4);text-align:left;border-top:1px solid var(--line);font-weight:var(--fw-medium)}
+.act:first-child{border:0}
+.act.red{color:var(--red)}
+.act .mute{font-size:var(--fs-caption)}
+.qty{display:grid;gap:var(--sp-6)}
+.qty>label{display:block}
+.stepper{display:flex;align-items:center;gap:var(--sp-8)}
+.stepper button{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);background:var(--fill);font-size:var(--fs-h2);font-weight:var(--fw-semibold)}
+.stepper input{width:88px;text-align:center;font-size:var(--fs-input-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.units{display:flex;gap:var(--sp-6);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-24));padding:0 var(--sp-24)}
+.units button{flex:none;min-height:36px;padding:0 var(--sp-14);border-radius:var(--radius-pill);background:var(--fill);font-size:var(--fs-small);font-weight:var(--fw-medium)}
+.units button[aria-pressed=true]{background:var(--act);color:var(--on-act)}
+.units.quick button{background:none;border:1px solid var(--line);color:var(--act)}
+.preview{display:grid;gap:var(--sp-2);padding:var(--sp-12) var(--sp-14);border-radius:var(--radius-input);background:var(--soft);font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+.preview strong{font-size:var(--fs-h3)}
+.sheetfoot{position:sticky;bottom:calc(-1 * var(--sp-24));margin:0 calc(-1 * var(--sp-24)) calc(-1 * var(--sp-24));padding:var(--sp-12) var(--sp-24) calc(var(--sp-16) + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;gap:var(--sp-8);background:var(--dialog-bg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-top:1px solid var(--line)}
+.sheetfoot .btn{flex:1}
+.sheetfoot .btn.red{flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 /* ---------- Utilitários (no fim para vencer os componentes) ---------- */
 .m-0{margin:0}
+.days.opts{margin-top:var(--sp-12)}
+#dprev ul{padding-left:var(--sp-20);margin:var(--sp-6) 0}
 .divided{padding:var(--sp-8) 0;border-top:1px solid var(--line)}
 
 /* ---------- Responsivo ---------- */
@@ -182,8 +283,15 @@ dialog .metrics div{padding:var(--sp-12)}
   #app{margin-left:var(--nav-offset);padding-bottom:110px}
   .top{padding-top:var(--sp-48)}
   #float{left:var(--nav-offset);bottom:var(--sp-16)}
+  .fab{left:var(--nav-offset);bottom:var(--sp-16)}
+  body:has(.fab) #float{bottom:calc(var(--sp-16) + var(--dock) - var(--sp-24))}
 }
-@media(max-width:599px){.metrics{grid-template-columns:1fr 1fr}}
+@media(max-width:599px){
+  .metrics{grid-template-columns:1fr 1fr}
+  /* diálogo vira painel inferior */
+  dialog.sheet{animation:sheet-in var(--dur-fast) ease-out;width:100%;max-width:100%;max-height:92vh;margin:auto 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0;border-bottom:0;padding-top:var(--sp-14)}
+  dialog.sheet::before{content:"";display:block;width:var(--grab);height:5px;margin:0 auto var(--sp-12);border-radius:var(--radius-pill);background:var(--check-line)}
+}
 @media(max-width:380px){
   .card,.hero{padding:var(--sp-14)}
   .list{padding-block:var(--sp-4)}
@@ -192,4 +300,5 @@ dialog .metrics div{padding:var(--sp-12)}
   .set{gap:var(--sp-6)}
   .distribution{grid-template-columns:1fr 1fr 25px}
 }
+@keyframes sheet-in{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

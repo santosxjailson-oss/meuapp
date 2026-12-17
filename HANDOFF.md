@@ -1,6 +1,6 @@
 # Meu treino: handoff
 
-App pessoal de musculação, em português do Brasil. O usuário monta a ficha por dia da semana, registra cada série e acompanha a evolução das cargas.
+App pessoal de musculação, em português do Brasil. O usuário monta a ficha por dia da semana, registra cada série, acompanha a evolução das cargas e anota a alimentação.
 
 ## Estado atual
 
@@ -20,8 +20,10 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 | `app.js` | Telas de treino, fichas e evolução, edição, séries, histórico, descanso e relógio |
 | `workout.js` | Cronômetro do treino, substituições, resumo, som, vibração e tela ligada. A duração exclui pausas |
 | `dashboard.js` | Início, perfil, calendário e indicadores. Recordes são aumentos da maior carga anterior; a meta semanal é a quantidade de dias da ficha |
+| `dieta.js` | Aba Dieta: diário, plano, alimentos, metas e cálculo. Expõe `criarDieta(api)`, chamado em `app.js` |
+| `taco.json` | 591 alimentos por 100 g: `[nome, kcal, proteína, carboidrato, gordura]` |
 | `ficha.json` | Ficha inicial. Chave = dia da semana (0 = domingo, 1 = segunda) |
-| `tests/flow.cjs`, `tests/smoke.py` | Testes com Playwright |
+| `tests/flow.cjs`, `tests/smoke.py`, `tests/dieta.cjs` | Testes com Playwright |
 
 ## Como rodar
 
@@ -36,6 +38,7 @@ Testes: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` 
 | início (sem rota) | Treino do dia, semana e números dos últimos 30 dias |
 | `#treino` | Séries do dia com kg, repetições e conclusão; última marca; aviso de aumento de carga; descanso; cardio, esforço e observações |
 | `#ficha` | Adicionar, editar, reordenar e excluir exercícios nos sete dias, com desfazer na exclusão |
+| `#dieta` | Diário (plano do dia, marcar refeição, ajustar, observações, últimos 7 dias) e Plano (metas, refeições, alimentos salvos) |
 | `#evolucao` | Gráfico por exercício, indicadores, calendário, séries por semana (8 semanas) e histórico com ver, abrir e excluir |
 | `#perfil` | Preferências, exportar e restaurar cópia em JSON |
 
@@ -62,6 +65,39 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 - `rest` está em segundos. `alt` marca exercícios feitos de forma alternada no mesmo dia.
 - `cardio` e `effort` são texto. `updatedAt` é em milissegundos e pode faltar na ficha inicial.
 
+**Dieta** (mesmos caminhos):
+
+- `diet/plan`: `{ goal: {kcal,p,c,g}, meals: [{id,name,time,items:[{id,name,qty,unit,kcal,p,c,g}]}] }`
+- `dietlog/<AAAA-MM-DD>`: `{ date, note, meals }`. Cada refeição tem ainda `done`, `own` (alterada no dia) e `skip` (oculta no dia).
+- `foods/<id>`: `{ name, unit, qty, kcal, p, c, g, uses }`, com a última quantidade usada e o número de vezes. Com a busca vazia, aparecem os seis mais usados.
+
+Uma refeição pode ter `options: [{id,name,items}]` e `option` (id da opção atual); `items` é sempre a cópia dessa opção. Item descrito em texto tem `text: true`, sem calorias. O plano pode ter `tips` (orientações).
+
+`kcal`, `p`, `c` e `g` valem para a quantidade do item e podem ser `""`. A cópia em JSON inclui as três coleções; restaurar uma cópia sem elas mantém a dieta atual.
+
+## Regras da dieta
+
+1. Mudar o plano atualiza só refeições não marcadas nem alteradas.
+2. Ajuste no Diário nunca altera o Plano.
+3. Mudar a quantidade recalcula na proporção; mudar a unidade apaga os valores.
+4. Calorias vazias são estimadas por 4 × proteína + 4 × carboidrato + 9 × gordura. Sem valor, o item fica "sem calorias" e a tela avisa.
+5. O formulário de metas mostra quanto os macros somam e a diferença para a meta.
+6. `2.000` é dois mil; `2,5` e `2.5` são dois e meio.
+7. O app não sugere metas, não diagnostica e não cobra. Passar da meta não muda a cor. A diferença aparece em texto neutro ("Restam X kcal", "X kcal acima da meta"), só para hoje.
+8. Exclusões têm desfazer.
+9. No Diário, só a próxima refeição não feita abre sozinha; as outras abrem pelo nome. No Plano todas começam fechadas; a recém-criada abre. Ações menos usadas (editar, opções, mudar só neste dia, excluir) ficam no menu ⋯ da refeição. "Mudar só neste dia" pede confirmação.
+13. Cada refeição do Plano pode valer só em alguns dias da semana (`days`, números de `Date.getDay()`; sem o campo, todos). "Mudar só neste dia" separa uma cópia (`from` aponta a original) para que o diário não mostre as duas. A meta é a mesma todos os dias.
+14. Medidas caseiras guardam `w` (gramas em 1 medida). Os pesos sugeridos em `MEASURES` (dieta.js) são aproximados, não vêm da TACO e são editáveis; o peso salvo pelo usuário tem prioridade.
+11. "Copiar refeições de ontem" e "Repetir de ontem" copiam o que foi feito no dia anterior ao exibido, deixam a refeição por marcar, não sobrescrevem as já feitas, não alteram o Plano e têm desfazer.
+12. A tela Início mostra o consumo de hoje e a próxima refeição quando há meta de calorias ou refeições.
+10. No formulário de alimento, a prévia de calorias e macros fica sempre visível; os campos ficam em "Editar valores manualmente" e abrem sozinhos quando é preciso preenchê-los (sem resultado na busca ou unidade trocada). Quantidade tem botões − e +, unidade e quantidades comuns são pílulas.
+15. No Plano, escolher uma opção só muda a exibição; o Diário sugere a primeira. Trocar a opção no Diário não altera o Plano.
+16. "Importar dieta" reconhece títulos "REFEIÇÃO n – Nome", "Opção X", uma linha por item e um bloco "Dicas". Itens em texto não entram na soma nem contam como "sem calorias".
+
+## Fonte dos alimentos
+
+Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 2011. A reprodução é permitida com citação da fonte: **mantenha o crédito na tela Plano.** Extraída do pacote npm `taco-br-mcp` 0.2.0 (MIT); só seis alimentos foram conferidos, contra a edição de 2006. Seis dos 597 ficaram de fora por não terem energia. "Traço" virou 0 e ausente virou `null`.
+
 ## Regras que devem ser mantidas
 
 - No treino, só o exercício atual abre sozinho. Os outros abrem com um toque no nome (`openEx`).
@@ -82,7 +118,8 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 - Prioridade para o celular, entrada rápida e poucos campos obrigatórios.
 - No máximo três cards por linha no desktop e dois no celular.
 - Sem ícones decorativos, emojis, contadores ou subtítulos redundantes.
-- Barra de navegação inferior no celular e menu lateral fixo no desktop. Modais centralizados.
+- Barra de navegação inferior no celular e menu lateral fixo no desktop. Modais centralizados; na Dieta, até 599 px, viram painel inferior (`dialog.sheet`).
+- Na Dieta, a ação principal fica num botão fixo acima da nav: "Registrar alimento" (vai para a próxima refeição não feita) no Diário e "Adicionar refeição" no Plano.
 - Alvos de toque de 44 px, foco visível e respeito a `prefers-reduced-motion`.
 
 ## Limitações conhecidas
@@ -94,6 +131,8 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 - Não há registro de peso e cintura.
 - O histórico lista as 60 sessões mais recentes. O `localStorage` tem cerca de 5 MB, o que dá uns 4.000 treinos.
 - Testado em Chromium, com dados de exemplo. Falta testar em Safari e em aparelho real.
+
+- Na dieta: um plano único para todos os dias, sem medidas caseiras nem produtos de marca. Uma refeição do plano excluída no Diário só volta pelo "Desfazer".
 
 ## Próximos passos sugeridos
 
@@ -115,7 +154,7 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 
 - `tokens.css` é a única fonte de valores. Cor em hex só existe lá; `style.css`, HTML e JS usam `var(--token)`.
 - Valor novo (cor, espaço, raio, sombra, tamanho) entra primeiro como token. Espaço usa `--sp-N`, onde N é o valor em px.
-- Antes de criar classe, use um componente existente: `.btn` (`.main`, `.red`), `.link`, `.card`, `.hero`, `.metrics`, `.days`, `.list`, `.set`/`.ok`, `.empty`, `dialog`, `#float`. Utilitários: `.m-0`, `.divided`.
+- Antes de criar classe, use um componente existente: `.btn` (`.main`, `.red`), `.link`, `.card`, `.hero`, `.metrics`, `.days`, `.list`, `.set`/`.ok`, `.empty`, `dialog` (`.sheet`), `#float`. Da Dieta: `.sum`/`.ring`/`.macros`, `.tl`/`.meal`, `.fold`, `.fab`, `.units`, `.stepper`, `.preview`. Utilitários: `.m-0`, `.divided`.
 - Estilo inline só para valor calculado em tempo de execução (largura do progresso, altura das barras).
 - Pontos de quebra fixos: 380 px, 599 px e 900 px.
 - Ao mudar tokens ou componentes, atualize `design-system.html`.

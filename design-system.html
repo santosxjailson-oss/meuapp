@@ -126,6 +126,13 @@
       <div><span>Recordes</span><strong>3</strong></div>
     </div>
     <p class="ds-tok"><b>.metrics</b></p>
+    <div class="metrics"><div><span>Calorias</span><strong>1.450</strong><span>de 2.000 kcal</span><progress value="1450" max="2000"></progress></div><div><span>Proteína</span><strong>112</strong><span>de 150 g</span><progress value="112" max="150"></progress></div></div>
+    <p class="ds-tok"><b>.metrics</b> com <b>progress</b> (meta)</p>
+    <div class="metrics compact"><div><span>Calorias</span><strong>1.450</strong><span>de 2.000 kcal</span><progress value="1450" max="2000"></progress></div><div><span>Proteína</span><strong>112</strong><span>de 150 g</span></div><div><span>Carboidratos</span><strong>160</strong><span>de 200 g</span></div><div><span>Gorduras</span><strong>41</strong><span>de 60 g</span></div></div>
+    <p class="ds-tok"><b>.metrics.compact</b></p>
+    <fieldset class="checks"><legend>Repete em</legend><label><input type="checkbox" checked>Seg</label><label><input type="checkbox">Ter</label></fieldset>
+    <details class="card"><summary>Calorias e macros</summary><p class="mute">Campos pouco usados ficam recolhidos.</p></details>
+    <p class="ds-tok"><b>details</b> &gt; <b>summary</b></p>
   </section>
 
   <section>
@@ -150,6 +157,10 @@
       <div><span class="t"><strong>Prancha</strong><span class="mute">3 × 30–45 s</span></span><button class="mv" aria-label="Mover">↑</button></div>
     </div>
     <p class="ds-tok"><b>.card.list</b> · <b>.t</b> · <b>.mv</b></p>
+    <div class="card ex"><h3>Almoço</h3><div class="list nested"><button><span class="t">Arroz, tipo 1, cozido<br><span class="mute">150 g</span></span><span class="mute">192 kcal</span></button></div></div>
+    <p class="ds-tok"><b>.list.nested</b>: lista dentro de um cartão</p>
+    <div class="list results"><button><span class="t">Arroz, integral, cozido</span><span class="mute">124 kcal em 100 g</span></button><button><span class="t">Arroz, tipo 1, cozido</span><span class="mute">128 kcal em 100 g</span></button></div>
+    <p class="ds-tok"><b>.list.results</b>: resultados de busca, altura <b>--results-h</b></p>
   </section>
 
   <section>
@@ -168,6 +179,23 @@
       </div>
     </dialog>
     <p class="ds-tok"><b>dialog</b> &gt; <b>.stk</b> · <b>.divided</b></p>
+  </section>
+
+  <section>
+    <h2>Dieta: resumo, linha do tempo e painel</h2>
+    <section class="card sum"><div class="sumrow"><div class="ring" role="img" aria-label="16% da meta de calorias"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" pathLength="100"/><circle class="on" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="16 100"/></svg><span>16%</span></div><div class="sumk"><strong><b>383</b> / 2.400 kcal</strong><span class="mute">Restam 2.017 kcal</span></div><dl class="macros"><div><dt>P</dt><dd>20/160 g</dd></div><div><dt>C</dt><dd>51/260 g</dd></div><div><dt>G</dt><dd>11/70 g</dd></div></dl></div></section>
+    <p class="ds-tok"><b>.card.sum</b> (fica fixo no topo ao rolar, <b>--z-sticky</b>) · <b>.ring</b> (<b>--ring</b>; <b>.grow</b> anima de <b>--from</b> até o valor em <b>--dur-slow</b>, só quando muda) · <b>.macros</b> · <b>.sumfoot</b></p>
+    <ol class="tl">
+      <li class="done"><article class="card ex meal"><div class="head"><div><h3><button class="toggle"><span>Café da manhã <small>07:00</small></span></button></h3><p class="mute">314 kcal · 19,5 g de proteína</p></div><button class="more" aria-label="Mais ações">⋯</button><button class="ok" aria-pressed="true" aria-label="Feita">✓</button></div></article></li>
+      <li class="now"><article class="card ex meal current"><div class="head"><div><h3><button class="toggle"><span>Almoço <small>12:30</small></span></button></h3><p class="mute">428 kcal · 54,3 g de proteína</p></div><button class="more" aria-label="Mais ações">⋯</button><button class="ok" aria-pressed="false" aria-label="Feita"></button></div></article></li>
+    </ol>
+    <p class="ds-tok"><b>ol.tl</b> &gt; <b>li</b>(.done/.now, marcador <b>--tl-dot</b>) &gt; <b>.card.ex.meal</b> · <b>.more</b> abre o menu de ações</p>
+    <div class="units" role="group"><button aria-pressed="false">g</button><button aria-pressed="true">colher</button><button aria-pressed="false">concha</button></div>
+    <div class="units quick"><button>2 colheres</button><button>4 colheres</button></div>
+    <div class="stepper"><button>−</button><input value="4" aria-label="Quantidade"><button>+</button><span class="mute">colheres · ≈ 100 g</span></div>
+    <div class="preview"><strong>128 kcal</strong><span>P 2,5 g · C 28,1 g · G 0,2 g</span><span class="mute">Almoço passa a ter 556 kcal</span></div>
+    <details class="card fold"><summary><span>Observações</span><span class="mute">Fome, água</span></summary><div class="foldbody"><p>Conteúdo recolhido.</p></div></details>
+    <p class="ds-tok"><b>.units</b> · <b>.units.quick</b> · <b>.stepper</b> · <b>.preview</b> · <b>details.card.fold</b> · <b>.weeks.kcal</b> com <b>hr.goal</b> (linha tracejada da meta) · <b>.fab</b> (botão fixo acima da nav) · <b>dialog.sheet</b> (painel inferior até 599 px, sobe em <b>--dur-fast</b>, com <b>.sheethead</b>, <b>.acts</b> e <b>.sheetfoot</b>; alça <b>--grab</b>)</p>
   </section>
 
   <section>

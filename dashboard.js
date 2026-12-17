@@ -66,6 +66,7 @@ function inicio(){
   <section class="card end"><div class="head"><h2>Sua semana</h2><strong>${progress} de ${target} treinos</strong></div>
     ${weekStrip()}<progress max="${target||1}" value="${progress}" aria-label="Treinos da semana"></progress>
   </section>
+  ${dieta.home()}
   <section class="sec"><div class="head"><h2>Últimos 30 dias</h2><a href="#evolucao">Ver evolução →</a></div>
     ${metrics([['Treinos',recent.length],['Volume',fmt(recent.reduce((n,s)=>n+volume(s),0))+' kg'],['Tempo registrado',clock(recent.reduce((n,s)=>n+elapsed(s),0))],['Recordes de carga',records(finished()).filter(r=>r.date>=shifted(-29)).length]])}
   </section>`);
@@ -76,7 +77,7 @@ function perfil(){
     ${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter tela ligada durante o treino']].map(([id,label])=>`<label class="chk"><input type="checkbox" data-pref="${id}" ${prefs[id]?'checked':''}>${label}</label>`).join('')}
     <p class="mute">Som, vibração e tela ativa dependem do navegador e das permissões do dispositivo.</p></section>
     <section class="card end"><h2>Dados locais</h2><p>${Object.keys(sess).length} sessões neste navegador em <strong>${esc(location.origin)}</strong>.</p>
-    <p>Use sempre o mesmo endereço e navegador. Antes de limpar os dados, trocar de porta ou mudar de dispositivo, exporte uma cópia da ficha e dos treinos.</p>
+    <p>Use sempre o mesmo endereço e navegador. Antes de limpar os dados, trocar de porta ou mudar de dispositivo, exporte uma cópia da ficha, dos treinos e da dieta.</p>
     <button class="btn main" data-a="backup">Exportar cópia em JSON</button>
     <label>Restaurar cópia e substituir dados atuais<input type="file" id="restore" accept=".json,application/json"></label></section>`);
 }
