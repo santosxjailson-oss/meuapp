@@ -87,6 +87,19 @@ const assert=require('node:assert/strict');
   await click('[data-tab=dia]');await click('.ex [aria-label="Opção B"]');
   assert.match(await p.innerText('.ex .list'),/Iogurte <b>natural<\/b>/);
   await click('[data-tab=plano]');assert.match(await p.innerText('.ex .list'),/2 fatias de pão/);
+  // refeição pronta: monta uma vez, registra com um toque e desfaz
+  await click('[data-fold=combos] summary');await click('[data-a=newcombo]');await p.fill('#dcn','Tapioca com queijo');
+  await click('#dcadd');await p.fill('#dn','Goma de tapioca');await p.fill('#dv-kcal','240');await click('#df .btn.main');
+  await click('#dcadd');await p.fill('#dn','Queijo coalho');await p.fill('#dv-kcal','100');await click('#df .btn.main');
+  assert.match(await p.innerText('dialog'),/2 itens, 340 kcal/);await click('#df .btn.main');
+  const before=await p.locator('.ex [data-a=item]').count();
+  if(!await p.locator('.ex [data-a=add]').isVisible())await click('[data-a=toggle]');
+  await click('[data-a=add]');await p.fill('#dn','tapioca');await click('[data-r]');
+  assert.equal(await p.locator('.ex [data-a=item]').count(),before+2);
+  await click('#undo');assert.equal(await p.locator('.ex [data-a=item]').count(),before);
+  await click('[data-a=menu]');await click('dialog [data-a=savecombo]');await p.fill('#dcn','Café');await click('#df .btn.main');
+  await p.waitForTimeout(900);await p.reload();await p.waitForSelector('[data-fold=combos]');
+  await click('[data-fold=combos] summary');assert.equal(await p.locator('[data-a=editcombo]').count(),2);
   assert.deepEqual(errors,[]);
   console.log('OK');
  }finally{await browser.close()}

@@ -19,7 +19,7 @@ function treino(){
   if(!items(day).length&&!(fixed(s)&&(real(s)||s.entries.length))){
     cur=null;
     const none=!planned().length;
-    return shell('Treino','',modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a></div>`);
+    return shell('Treino','',modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a><button class="btn" data-a="add">Treinar avulso</button></div>`);
   }
   open_();
   return shell(D[day],`<label>Data<input type="date" id="date" value="${esc(cur.date)}" max="${today()}"></label>`,modes()+days(ORD)+`<div class="prog" role="progressbar" aria-label="Séries feitas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac())}"><i id="prog" style="width:${frac()}%"></i></div>`,
@@ -182,12 +182,53 @@ function removeEx(i){
     render();
   });
 }
+// Exercícios já usados, os mais recentes primeiro, com as metas da última vez.
+function knownExercises(){
+  const found=new Map();
+  for(const e of [...sorted().flatMap(s=>s.entries),...Object.values(plan).flatMap(p=>p.items)]){
+    const now=currentExercise(e)||e,name=now.name,k=plain(name);
+    if(!found.has(k))found.set(k,{name,sets:Array.isArray(e.sets)?e.sets.length:e.sets,reps:now.reps,rest:now.rest,tip:now.tip||'',img:now.img||'',group:muscle(now),alt:false});
+  }
+  return[...found.values()];
+}
+// Avulso: um toque num exercício conhecido, ou o nome de um novo. Os ajustes ficam recolhidos.
 function addEx(){
-  if(cur.finished)return;
-  exForm({title:'Novo exercício',p:{name:'',sets:3,reps:'8–12',rest:75,alt:false,tip:''},extra:scopeField(cur.date===today()),onSave:v=>{
-    const item={id:uid(),...v,sets:Math.min(12,v.sets)},e={...fromPlan(item),customSets:true};
+  // Em dia de descanso ainda não há sessão: ela nasce com o primeiro exercício.
+  const session=cur||{date:date||today(),day,entries:[],cardio:'',effort:'',note:'',finished:false};
+  if(session.finished)return;
+  cur=session;
+  const known=knownExercises().filter(x=>!cur.entries.some(e=>norm(e.name)===norm(x.name)));
+  dlg.innerHTML=`<form id="axf"><div class="sheethead"><h2>Adicionar exercício</h2><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    <label>Exercício<input id="axq" type="search" maxlength="80" autocomplete="off" placeholder="Busque ou digite um novo"></label>
+    <div class="list results" id="axres"></div><p class="mute" id="axhint" role="status"></p>
+    ${scopeField(cur.date===today())}
+    <details><summary>Ajustes para exercício novo</summary><div class="two"><label>Séries<input id="fs" type="number" min="1" max="12" value="3"></label><label>Pausa (s)<input id="fp" type="number" min="0" max="600" value="75"></label></div><label>Repetições ou tempo<input id="fr" maxlength="24" value="8–12"></label><label>Grupo muscular<select id="fg"><option value="">Automático</option>${groups.map(g=>`<option>${g}</option>`).join('')}</select></label></details></form>`;
+  let shown=[];
+  const list=()=>{
+    const q=$('axq').value.trim(),words=plain(q).split(/\s+/).filter(Boolean);
+    shown=words.length?known.filter(x=>words.every(w=>plain(x.name).includes(w))).slice(0,12):[];
+    const used=q&&cur.entries.some(e=>norm(e.name)===norm(q)),fresh=q&&!used&&!shown.some(x=>norm(x.name)===norm(q));
+    $('axres').innerHTML=shown.map((x,i)=>`<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${esc(x.sets)} × ${esc(x.reps)}</span></button>`).join('')+(fresh?`<button type="button" data-new><span class="t">Adicionar “${esc(q)}”</span><span class="mute">novo</span></button>`:'');
+    $('axhint').textContent=used?'Esse exercício já está no treino.':'';
+  };
+  const add=x=>{
+    const item={id:uid(),...x,sets:Math.max(1,Math.min(12,Math.round(x.sets)||3))},e={...fromPlan(item),customSets:true},keep=keeping(),d=cur.day,k=cur.date+'-'+d;
     cur.entries.push(e);
-    if(keeping())changePlan(cur.day,L=>L.push(item));
-    openEx.set(exKey(e),true);saveCur();dlg.close();render();focusEx(cur.entries.length-1,'adjust');
-  }});
+    if(keep)changePlan(d,L=>L.push(item));
+    openEx.set(exKey(e),true);saveCur();dlg.close();render();
+    focusEx(cur.entries.length-1,'adjust');app.querySelector(`[data-e="${cur.entries.length-1}"]`)?.scrollIntoView({block:'start'});
+    toast(e.name+' adicionado',()=>{
+      const s=sess[k];if(!s)return;
+      s.entries=s.entries.filter(y=>y.id!==e.id);put('sessions/'+k,s);
+      if(cur&&cur.date+'-'+cur.day===k)cur=clone(s);
+      if(keep)changePlan(d,L=>{const at=L.findIndex(p=>p.id===item.id);if(at>=0)L.splice(at,1)});
+      render();
+    });
+  };
+  const custom=()=>{const name=$('axq').value.trim();if(name)add({name,group:$('fg').value,sets:+$('fs').value,reps:$('fr').value.trim()||'8–12',rest:Math.max(0,Math.min(600,+$('fp').value||0)),alt:false,tip:'',img:''})};
+  $('axq').oninput=list;
+  $('axres').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;b.dataset.r!=null?add(shown[b.dataset.r]):custom()};
+  // Enter escolhe o primeiro resultado.
+  $('axf').onsubmit=ev=>{ev.preventDefault();$('axres').querySelector('button')?.click()};
+  list();dlg.classList.add('sheet');dlg.showModal();
 }

@@ -51,11 +51,12 @@ function drawing(e){
 }
 // Preferência entre desenho e foto, válida para todos os exercícios.
 const KIND_STORE='mt-view';
-const kindPref=()=>localStorage.getItem(KIND_STORE)==='foto'?'foto':'desenho';
+const kindPref=()=>{const k=localStorage.getItem(KIND_STORE);return['foto','musculo'].includes(k)?k:'desenho'};
 function media(e){
-  const all=[['desenho','Desenho',drawing(e)],['foto','Foto',photos(e)]].filter(x=>x[2]);
+  const all=[['foto','Foto',photos(e)],['desenho','Desenho',drawing(e)],['musculo','Grupo muscular',muscleMap(e)]].filter(x=>x[2]);
   if(all.length<2)return all[0]?.[2]||'';
-  const on=kindPref();
+  // Nem todo exercício tem as três: sem a preferida, mostra o desenho ou a primeira.
+  const has=k=>all.some(x=>x[0]===k),on=[kindPref(),'desenho'].find(has)||all[0][0];
   return `<div class="media"><div class="days kinds" role="group" aria-label="Tipo de imagem">${all.map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${k===on}">${label}</button>`).join('')}</div>${all.map(([k,,html])=>`<div data-show="${k}"${k===on?'':' hidden'}>${html}</div>`).join('')}</div>`;
 }
 document.addEventListener('click',ev=>{
@@ -63,6 +64,7 @@ document.addEventListener('click',ev=>{
   try{localStorage.setItem(KIND_STORE,kind)}catch{}
   // Troca sem redesenhar a tela, para não perder o foco nem o que está aberto.
   for(const box of document.querySelectorAll('.media')){
+    if(!box.querySelector(`[data-show="${kind}"]`))continue;
     box.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
     box.querySelectorAll('[data-show]').forEach(d=>d.hidden=d.dataset.show!==kind);
   }
@@ -101,8 +103,8 @@ function muscleMap(e){
 /* começa recolhido; o que foi aberto continua aberto quando a tela é redesenhada */
 const openDemos=new Set();
 function figure(e){
-  const photo=media(e),map=muscleMap(e),name=norm(e.name);if(!photo&&!map)return'';
-  return `<details class="demo" data-demo="${esc(name)}"${openDemos.has(name)?' open':''}><summary>${photo?'Ver execução':'Ver músculo trabalhado'}</summary><div class="demobody">${photo}${map}</div></details>`;
+  const body=media(e),name=norm(e.name);if(!body)return'';
+  return `<details class="demo" data-demo="${esc(name)}"${openDemos.has(name)?' open':''}><summary>${photos(e)||drawing(e)?'Ver execução':'Ver músculo trabalhado'}</summary><div class="demobody">${body}</div></details>`;
 }
 document.addEventListener('toggle',ev=>{const name=ev.target.dataset?.demo;if(name)ev.target.open?openDemos.add(name):openDemos.delete(name)},true);
 

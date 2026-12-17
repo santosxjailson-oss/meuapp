@@ -97,7 +97,7 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 .days a{flex:1;display:grid;place-items:center;min-height:var(--touch);border-radius:var(--radius-pill);font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--mute);text-decoration:none}
 .days button[aria-pressed=true],.days a[aria-current]{background:var(--segment-on);color:var(--ink);font-weight:var(--fw-strong);box-shadow:var(--shadow-segment)}
 
-/* Imagens do exercício: recolhidas; abertas, animação com o músculo ao lado */
+/* Imagens do exercício: recolhidas; abertas, uma aba por vez: foto, desenho ou grupo muscular */
 .demo summary{display:flex;align-items:center;min-height:var(--touch);cursor:pointer;color:var(--act);font-weight:var(--fw-medium);font-size:var(--fs-small)}
 .demo summary::after{content:'▾';margin-left:var(--sp-6)}
 .demo[open] summary::after{content:'▴'}
@@ -127,7 +127,7 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 .imgcur{display:flex;align-items:center;gap:var(--sp-12)}
 .imgcur img{width:50%}
 
-.musc{margin:0;margin-inline:auto;width:96px;flex:none;display:grid;gap:var(--sp-4);text-align:center}
+.musc{margin:0;margin-inline:auto;width:100%;max-width:260px;flex:none;display:grid;gap:var(--sp-4);text-align:center}
 .musc svg{width:100%}
 .musc .body{fill:var(--line)}
 .musc .hit{fill:var(--act)}
@@ -165,6 +165,9 @@ details>summary{padding:var(--sp-12) 0;cursor:pointer;color:var(--act);font-weig
 .list.nested>*:first-child{border-top:1px solid var(--line)}
 .list.results{max-height:var(--results-h);overflow:auto;border-radius:var(--radius-input);background:var(--fill);padding:var(--sp-2) var(--sp-12)}
 .list.results:empty{display:none}
+.res{display:flex;gap:var(--sp-8);align-items:center}
+.res>[data-r]{flex:1;display:flex;gap:var(--sp-6);justify-content:space-between;align-items:center;text-align:left}
+.res .plus{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);background:var(--soft);color:var(--act);font-size:var(--fs-h1);line-height:1}
 .mv{width:36px;height:var(--touch);border-radius:var(--radius-md);color:var(--mute)}
 
 /* Diálogo */
