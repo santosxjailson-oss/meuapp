@@ -1,0 +1,247 @@
+{
+  "1": {
+    "items": [
+      {
+        "id": "d1e0",
+        "name": "Supino reto com halteres",
+        "sets": 4,
+        "reps": "6–10",
+        "rest": 90,
+        "alt": false,
+        "tip": "Pés firmes, controle na descida"
+      },
+      {
+        "id": "d1e1",
+        "name": "Agachamento no Smith até o banco",
+        "sets": 3,
+        "reps": "8–10",
+        "rest": 90,
+        "alt": false,
+        "tip": "Amplitude confortável, sem dor"
+      },
+      {
+        "id": "d1e2",
+        "name": "Remada baixa",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Tronco estável, puxar com os cotovelos"
+      },
+      {
+        "id": "d1e3",
+        "name": "Rosca direta na barra W",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      },
+      {
+        "id": "d1e4",
+        "name": "Panturrilha em pé",
+        "sets": 3,
+        "reps": "12–15",
+        "rest": 45,
+        "alt": true,
+        "tip": "Pausar no alto e embaixo"
+      }
+    ]
+  },
+  "2": {
+    "items": [
+      {
+        "id": "d2e0",
+        "name": "Supino inclinado com halteres",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Escápulas firmes"
+      },
+      {
+        "id": "d2e1",
+        "name": "Terra romeno com halteres",
+        "sets": 3,
+        "reps": "8–10",
+        "rest": 90,
+        "alt": false,
+        "tip": "Quadril para trás, coluna neutra"
+      },
+      {
+        "id": "d2e2",
+        "name": "Puxada frontal neutra",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Puxar até o alto do peito"
+      },
+      {
+        "id": "d2e3",
+        "name": "Cadeira extensora",
+        "sets": 3,
+        "reps": "10–15",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      },
+      {
+        "id": "d2e4",
+        "name": "Prancha",
+        "sets": 3,
+        "reps": "30–45 s",
+        "rest": 45,
+        "alt": true,
+        "tip": "Tronco firme, respirar normalmente"
+      }
+    ]
+  },
+  "3": {
+    "items": [
+      {
+        "id": "d3e0",
+        "name": "Step-up em banco baixo",
+        "sets": 3,
+        "reps": "8–10/lado",
+        "rest": 75,
+        "alt": false,
+        "tip": "Subir sem impulso, 3 repetições em reserva"
+      },
+      {
+        "id": "d3e1",
+        "name": "Crucifixo na máquina",
+        "sets": 3,
+        "reps": "10–15",
+        "rest": 60,
+        "alt": false,
+        "tip": ""
+      },
+      {
+        "id": "d3e2",
+        "name": "Rosca inclinada com halteres",
+        "sets": 3,
+        "reps": "10–12",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      },
+      {
+        "id": "d3e3",
+        "name": "Elevação lateral",
+        "sets": 3,
+        "reps": "12–15",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      },
+      {
+        "id": "d3e4",
+        "name": "Dead bug",
+        "sets": 3,
+        "reps": "8–10/lado",
+        "rest": 45,
+        "alt": false,
+        "tip": "Lombar estável, movimento lento"
+      }
+    ]
+  },
+  "4": {
+    "items": [
+      {
+        "id": "d4e0",
+        "name": "Supino reto na máquina",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": ""
+      },
+      {
+        "id": "d4e1",
+        "name": "Agachamento goblet até o banco",
+        "sets": 3,
+        "reps": "8–10",
+        "rest": 90,
+        "alt": false,
+        "tip": "Amplitude confortável, sem dor"
+      },
+      {
+        "id": "d4e2",
+        "name": "Remada com peito apoiado",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Peito no apoio, sem elevar os ombros"
+      },
+      {
+        "id": "d4e3",
+        "name": "Elevação pélvica",
+        "sets": 3,
+        "reps": "10–12",
+        "rest": 60,
+        "alt": true,
+        "tip": "Pausa no topo, sem hiperestender"
+      },
+      {
+        "id": "d4e4",
+        "name": "Panturrilha sentada",
+        "sets": 3,
+        "reps": "12–20",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      }
+    ]
+  },
+  "5": {
+    "items": [
+      {
+        "id": "d5e0",
+        "name": "Supino inclinado na máquina",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Ombros estáveis"
+      },
+      {
+        "id": "d5e1",
+        "name": "Cadeira extensora",
+        "sets": 3,
+        "reps": "10–15",
+        "rest": 60,
+        "alt": false,
+        "tip": ""
+      },
+      {
+        "id": "d5e2",
+        "name": "Puxada supinada",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 75,
+        "alt": false,
+        "tip": "Cotovelos apontam para baixo"
+      },
+      {
+        "id": "d5e3",
+        "name": "Desenvolvimento com halteres",
+        "sets": 3,
+        "reps": "8–12",
+        "rest": 60,
+        "alt": true,
+        "tip": "Amplitude confortável"
+      },
+      {
+        "id": "d5e4",
+        "name": "Rosca martelo",
+        "sets": 3,
+        "reps": "10–12",
+        "rest": 45,
+        "alt": true,
+        "tip": ""
+      }
+    ]
+  }
+}

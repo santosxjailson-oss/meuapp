@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Meu treino · Design system</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Só para esta página de referência: não use estas classes no app. */
+  .ds{max-width:960px;margin:auto;padding:var(--sp-32) var(--sp-20) var(--sp-48);display:grid;gap:var(--sp-40)}
+  .ds>section{display:grid;gap:var(--sp-16)}
+  .ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-12)}
+  .ds-sw{display:grid;gap:var(--sp-6)}
+  .ds-sw i{display:block;height:64px;border-radius:var(--radius-input);border:1px solid var(--line)}
+  .ds-tok{font:var(--fs-caption)/1.4 ui-monospace,Consolas,monospace;color:var(--mute)}
+  .ds-tok b{color:var(--ink);font-weight:var(--fw-semibold)}
+  .ds-sp{display:flex;align-items:center;gap:var(--sp-12)}
+  .ds-sp i{display:block;height:12px;background:var(--act);border-radius:var(--radius-2xs)}
+  .ds-rad{display:grid;place-items:center;height:72px;background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shine)}
+  .ds-type>*{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-16);padding:var(--sp-10) 0;border-top:1px solid var(--line)}
+  .ds-type>*:first-child{border:0}
+  .ds-demo{display:grid;gap:var(--sp-12)}
+  .ds-static,.ds-static>*{position:static!important;inset:auto!important;width:auto!important}
+  .ds-dialog{position:static;display:block;margin:0}
+</style>
+</head>
+<body>
+<main class="ds">
+  <header class="head">
+    <div><h1>Design system</h1><p class="mute">Meu treino · tokens em <code>tokens.css</code>, componentes em <code>style.css</code></p></div>
+    <label>Tema<select id="theme"><option value="">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+  </header>
+
+  <section>
+    <h2>Princípios</h2>
+    <div class="card end">
+      <p>Vidro do iOS: fundo com aura de cor suave e superfícies translúcidas com desfoque por cima.</p>
+      <p>Verde (<code>--act</code>) só em ação e progresso. Vermelho só em ação destrutiva.</p>
+      <p>Celular primeiro, alvo de toque mínimo de 44 px (<code>--touch</code>), entrada rápida.</p>
+      <p>Hex só em <code>tokens.css</code>. Valor novo vira token; componente existente vem antes de classe nova.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cor</h2>
+    <div class="ds-grid" id="colors"></div>
+  </section>
+
+  <section>
+    <h2>Tipografia</h2>
+    <div class="card ds-type">
+      <div><h1>Título da tela</h1><span class="ds-tok"><b>h1</b> --fs-h1 · --fw-bold</span></div>
+      <div><span style="font-size:var(--fs-display);line-height:var(--lh-display);letter-spacing:var(--ls-display);font-weight:var(--fw-strong)">Corpo inteiro</span><span class="ds-tok"><b>.hero h2</b> --fs-display</span></div>
+      <div><h2>Seção</h2><span class="ds-tok"><b>h2</b> --fs-h2 · --fw-strong</span></div>
+      <div><h3>Exercício</h3><span class="ds-tok"><b>h3</b> --fs-h3 · --fw-strong</span></div>
+      <div><span>Texto do corpo</span><span class="ds-tok"><b>body</b> --fs-body · --lh-body</span></div>
+      <div><span class="mute">Texto secundário</span><span class="ds-tok"><b>.mute</b> --fs-small</span></div>
+      <div><span class="eyebrow">Treino de hoje</span><span class="ds-tok"><b>.eyebrow</b> --fs-label</span></div>
+      <div><strong style="font-size:var(--fs-metric);line-height:var(--lh-snug);letter-spacing:var(--ls-display);font-variant-numeric:tabular-nums">12.480 kg</strong><span class="ds-tok"><b>.metrics strong</b> --fs-metric</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Espaço</h2>
+    <div class="card ds-demo" id="spaces"></div>
+  </section>
+
+  <section>
+    <h2>Raio</h2>
+    <div class="ds-grid" id="radii"></div>
+  </section>
+
+  <section>
+    <h2>Botões e links</h2>
+    <div class="card row">
+      <button class="btn main">Salvar</button>
+      <button class="btn">Cancelar</button>
+      <button class="btn red">Excluir</button>
+      <button class="btn main" disabled>Desativado</button>
+      <button class="link">Ver evolução →</button>
+    </div>
+    <p class="ds-tok"><b>.btn</b> · <b>.btn.main</b> · <b>.btn.red</b> · <b>.link</b> · <b>button:disabled</b></p>
+  </section>
+
+  <section>
+    <h2>Campos</h2>
+    <div class="card end">
+      <div class="two">
+        <label>Exercício<input value="Supino reto"></label>
+        <label>Período<select><option>30 dias</option><option>90 dias</option></select></label>
+      </div>
+      <label>Observações<textarea placeholder="Como foi o treino?"></textarea></label>
+      <label class="chk"><input type="checkbox" checked>Som ao terminar o descanso</label>
+      <progress value="60" max="100"></progress>
+    </div>
+    <p class="ds-tok"><b>label</b> &gt; <b>input/select/textarea</b> · <b>.chk</b> · <b>progress</b> · <b>.two</b></p>
+  </section>
+
+  <section>
+    <h2>Cartão principal</h2>
+    <section class="hero">
+      <div class="eyebrow">Treino de hoje · Quarta</div>
+      <h2>Corpo inteiro</h2>
+      <p>5 exercícios · 15 séries</p>
+      <button class="btn">Iniciar treino</button>
+    </section>
+    <p class="ds-tok"><b>.hero</b> · <b>.eyebrow</b></p>
+  </section>
+
+  <section>
+    <h2>Controle segmentado e progresso</h2>
+    <div class="card">
+      <div class="days" style="margin-top:0"><button>Seg</button><button aria-pressed="true">Ter</button><button>Qua</button><button>Qui</button><button>Sex</button></div>
+      <div class="prog"><i style="width:40%"></i></div>
+    </div>
+    <p class="ds-tok"><b>.days</b> &gt; <b>button[aria-pressed]</b> · <b>.prog</b></p>
+  </section>
+
+  <section>
+    <h2>Indicadores</h2>
+    <div class="metrics">
+      <div><span>Treinos</span><strong>12</strong></div>
+      <div><span>Volume</span><strong>48 t</strong></div>
+      <div><span>Tempo</span><strong>9:40:00</strong></div>
+      <div><span>Recordes</span><strong>3</strong></div>
+    </div>
+    <p class="ds-tok"><b>.metrics</b></p>
+  </section>
+
+  <section>
+    <h2>Série do treino</h2>
+    <div class="card ex open current">
+      <h3><span class="toggle">Supino reto com halteres</span></h3>
+      <div class="exbody">
+        <p class="hint">Hora de aumentar a carga</p>
+        <div class="set lab"><span></span><span>kg</span><span>reps</span><span></span></div>
+        <div class="set"><span class="mute">1</span><input value="27,5"><input value="10"><button class="ok" aria-pressed="true" aria-label="Feita">✓</button></div>
+        <div class="set"><span class="mute">2</span><input placeholder="27,5"><input placeholder="10"><button class="ok" aria-pressed="false" aria-label="Marcar">✓</button></div>
+      </div>
+    </div>
+    <p class="ds-tok"><b>.card.ex.open</b> · <b>.current</b> · <b>.hint</b> · <b>.set</b> · <b>.ok[aria-pressed]</b></p>
+  </section>
+
+  <section>
+    <h2>Lista</h2>
+    <div class="card list">
+      <div><span class="t"><strong>Supino reto com halteres</strong><span class="mute">4 × 6–10, pausa de 90 s</span></span><button class="mv" aria-label="Mover">↑</button></div>
+      <div><span class="t"><strong>Remada curvada</strong><span class="mute">4 × 8–12, pausa de 90 s</span></span><button class="mv" aria-label="Mover">↑</button></div>
+      <div><span class="t"><strong>Prancha</strong><span class="mute">3 × 30–45 s</span></span><button class="mv" aria-label="Mover">↑</button></div>
+    </div>
+    <p class="ds-tok"><b>.card.list</b> · <b>.t</b> · <b>.mv</b></p>
+  </section>
+
+  <section>
+    <h2>Estado vazio</h2>
+    <div class="card empty"><h2>Nenhum treino registrado</h2><p>Marque a primeira série e a evolução das cargas aparece aqui.</p><a class="btn main" href="#">Ir para o treino</a></div>
+    <p class="ds-tok"><b>.card.empty</b></p>
+  </section>
+
+  <section>
+    <h2>Diálogo</h2>
+    <dialog class="ds-dialog" open>
+      <div class="stk">
+        <h2>Quarta, 16/12</h2>
+        <p class="divided"><strong>Supino reto</strong><br><span class="mute">27,5 kg × 10, 27,5 kg × 9</span></p>
+        <div class="row"><button class="btn main">Abrir</button><button class="btn red">Excluir</button></div>
+      </div>
+    </dialog>
+    <p class="ds-tok"><b>dialog</b> &gt; <b>.stk</b> · <b>.divided</b></p>
+  </section>
+
+  <section>
+    <h2>Aviso flutuante</h2>
+    <div id="float" class="ds-static">
+      <div><span id="msg">Exercício excluído</span><button>Desfazer</button></div>
+      <div><span id="time">01:30</span><button>+15 s</button><button>Pular</button></div>
+    </div>
+    <p class="ds-tok"><b>#float</b> &gt; <b>#toast</b>/<b>#rest</b> · <b>#time</b></p>
+  </section>
+</main>
+<script>
+const css=getComputedStyle(document.documentElement);
+const colors=['--bg','--ink','--mute','--act','--on-act','--soft','--red','--surface','--surface-solid','--fill','--line','--edge','--dialog-bg','--segment-on','--check-line','--check-ink','--scrim','--toast-bg','--toast-ink','--toast-act','--aura-1','--aura-2','--aura-3'];
+document.getElementById('colors').innerHTML=colors.map(t=>`<div class="ds-sw"><i style="background:var(${t})"></i><span class="ds-tok"><b>${t}</b></span></div>`).join('');
+const spaces=[2,4,6,8,10,12,14,16,18,20,22,24,32,40,48];
+document.getElementById('spaces').innerHTML=spaces.map(n=>`<div class="ds-sp"><i style="width:var(--sp-${n})"></i><span class="ds-tok"><b>--sp-${n}</b> ${n}px</span></div>`).join('');
+const radii=['--radius-2xs','--radius-xs','--radius-sm','--radius-md','--radius-input','--radius-lg','--radius-card','--radius-panel','--radius-hero','--radius-pill','--radius-round'];
+document.getElementById('radii').innerHTML=radii.map(t=>`<div class="ds-sw"><div class="ds-rad" style="border-radius:var(${t})"></div><span class="ds-tok"><b>${t}</b> ${css.getPropertyValue(t).trim()}</span></div>`).join('');
+document.getElementById('theme').onchange=e=>{const v=e.target.value;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme};
+</script>
+</body>
+</html>

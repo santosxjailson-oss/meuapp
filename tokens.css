@@ -1,0 +1,147 @@
+/* =====================================================================
+   Meu treino · Tokens do design system
+   Única fonte de valores visuais. Cores em hex só existem neste arquivo.
+   Temas: claro e escuro via light-dark(); data-theme no <html> força um deles.
+   Referência visual: design-system.html
+   ===================================================================== */
+
+:root{
+  color-scheme:light dark;
+
+  /* ---------- Cor: base ---------- */
+  --bg:light-dark(#f7f8f7,#0c0e0d);              /* fundo da página */
+  --ink:light-dark(#101512,#eef2f0);             /* texto principal */
+  --mute:light-dark(#626c66,#98a29c);            /* texto secundário, rótulos */
+  --act:light-dark(#0f7049,#6ee0a8);             /* ação e progresso (único acento) */
+  --on-act:light-dark(#fff,#062014);             /* texto sobre --act */
+  --soft:light-dark(#e5f3ec,#16301f);            /* fundo suave de destaque */
+  --red:light-dark(#b3261e,#ff8f86);             /* ação destrutiva */
+
+  /* ---------- Cor: superfícies (vidro) ---------- */
+  --surface:light-dark(#ffffffa8,#ffffff12);     /* cartões, nav, métricas (translúcido) */
+  --surface-solid:light-dark(#fff,#1c1f1e);      /* foco de campo, menus, fallback sem vidro */
+  --fill:light-dark(#7878801f,#7878803d);        /* campos, botões neutros, trilhas */
+  --line:light-dark(#3c3c431a,#ffffff1f);        /* divisórias */
+  --edge:light-dark(#ffffffd9,#ffffff24);        /* borda luminosa do vidro */
+  --dialog-bg:light-dark(#ffffffd1,#1c1f1ed1);   /* fundo de diálogo */
+  --segment-on:light-dark(#fff,#ffffff2e);       /* item ativo do controle segmentado */
+  --check-line:light-dark(#3c3c4333,#ffffff33);  /* borda do botão de série não marcado */
+  --check-ink:light-dark(#3c3c4340,#ffffff40);   /* ícone do botão de série não marcado */
+  --scrim:#0007;                                 /* fundo atrás de diálogos */
+
+  /* ---------- Cor: aviso flutuante (toast/cronômetro) ---------- */
+  --toast-bg:light-dark(#101512cc,#f2f6f4d9);
+  --toast-ink:light-dark(#fff,#101512);
+  --toast-act:light-dark(#7fe6b3,#0f7049);
+
+  /* ---------- Cor: aura do fundo ---------- */
+  --aura-1:light-dark(#a8ecca,#12513a);
+  --aura-2:light-dark(#b9dcff,#16345c);
+  --aura-3:light-dark(#e6d5ff,#33235a);
+
+  /* ---------- Tipografia ---------- */
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;
+  --fs-axis:clamp(10px,2.8vw,12px);   /* eixos de gráfico */
+  --fs-tab:clamp(11px,3vw,12px);      /* rótulo da barra de abas */
+  --fs-caption:12px;
+  --fs-label:13px;
+  --fs-small:14px;
+  --fs-emph:15px;
+  --fs-body:16px;
+  --fs-h3:17px;
+  --fs-h2:18px;
+  --fs-input-lg:19px;                 /* kg e repetições na série */
+  --fs-timer:20px;
+  --fs-metric:clamp(20px,3vw,26px);
+  --fs-display:clamp(26px,5vw,34px);  /* título do cartão principal */
+  --fs-h1:clamp(28px,4vw,36px);
+
+  --fw-regular:400;
+  --fw-medium:500;
+  --fw-semibold:600;
+  --fw-strong:650;
+  --fw-bold:700;
+
+  --lh-tight:1.1;
+  --lh-display:1.15;
+  --lh-snug:1.25;
+  --lh-heading:1.3;
+  --lh-body:1.5;
+
+  --ls-h3:-.01em;
+  --ls-h2:-.015em;
+  --ls-h1:-.03em;
+  --ls-display:-.035em;
+
+  /* ---------- Espaço (nome = px) ---------- */
+  --sp-2:2px;
+  --sp-4:4px;
+  --sp-6:6px;
+  --sp-8:8px;
+  --sp-10:10px;
+  --sp-12:12px;
+  --sp-14:14px;
+  --sp-16:16px;
+  --sp-18:18px;
+  --sp-20:20px;
+  --sp-22:22px;
+  --sp-24:24px;
+  --sp-32:32px;
+  --sp-40:40px;
+  --sp-48:48px;
+
+  /* ---------- Raio ---------- */
+  --radius-2xs:2px;     /* barra de progresso fina */
+  --radius-xs:6px;      /* <progress> */
+  --radius-sm:8px;      /* barras de gráfico */
+  --radius-md:10px;     /* botões de ícone */
+  --radius-input:12px;  /* campos */
+  --radius-lg:14px;     /* itens da nav no desktop */
+  --radius-card:24px;   /* cartões, métricas, diálogos */
+  --radius-panel:28px;  /* nav lateral no desktop */
+  --radius-hero:30px;   /* cartão principal */
+  --radius-pill:999px;  /* botões, controle segmentado, nav, aviso */
+  --radius-round:50%;   /* círculos */
+
+  /* ---------- Tamanhos ---------- */
+  --touch:44px;         /* alvo mínimo de toque */
+  --control:46px;       /* altura de botão */
+  --tab-h:50px;         /* item da barra de abas */
+  --cta:52px;           /* botão principal do cartão de início */
+  --icon:22px;
+  --nav-w:208px;        /* nav lateral no desktop */
+  --nav-gap:12px;       /* distância da nav até a borda */
+  --nav-offset:220px;   /* --nav-w + --nav-gap: margem do conteúdo no desktop */
+  --content-w:720px;
+  --dialog-w:460px;
+  --toast-w:440px;
+
+  /* ---------- Efeitos ---------- */
+  --glass:blur(24px) saturate(180%);
+  --scrim-blur:blur(3px);
+  --shine:inset 0 1px 0 var(--edge),0 8px 30px light-dark(#1b3a2c14,#0000004d);
+  --shadow-segment:0 2px 8px #0002;
+  --shadow-action:inset 0 1px 0 #ffffff59,0 6px 18px light-dark(#0f704940,#6ee0a826);
+  --shadow-float:0 10px 30px #0003;
+
+  /* ---------- Movimento ---------- */
+  --dur-fast:.25s;
+
+  /* ---------- Camadas ---------- */
+  --z-float:15;
+  --z-nav:30;
+
+  /* Pontos de quebra (media queries não aceitam variáveis; use estes valores):
+     pequeno ≤ 380px · médio ≤ 599px · desktop ≥ 900px */
+}
+
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+/* Sem transparência: quem pede no sistema, ou navegador sem desfoque, recebe superfícies sólidas. */
+@media(prefers-reduced-transparency:reduce){
+  :root{--surface:var(--surface-solid);--dialog-bg:var(--surface-solid);--glass:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--surface:var(--surface-solid);--dialog-bg:var(--surface-solid)}
+}

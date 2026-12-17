@@ -1,0 +1,106 @@
+let audio,lock,requesting=false,wakeWarned=false;
+function enableSound(){
+  if(!prefs.sound||!window.AudioContext)return;
+  try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
+}
+function signal(){
+  if(prefs.vibration)navigator.vibrate?.([150,80,150]);
+  if(prefs.sound&&audio?.state==='running'){
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.frequency.value=790;gain.gain.value=.15;
+    gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5);
+    osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.5);
+  }
+}
+async function wake(){
+  const want=prefs.awake&&view==='treino'&&cur?.startedAt&&!document.hidden;
+  if(!want){lock?.release();lock=null;return}
+  if(lock||requesting||!navigator.wakeLock)return;
+  requesting=true;
+  try{
+    const held=await navigator.wakeLock.request('screen');
+    lock=held;wakeWarned=false;held.onrelease=()=>{if(lock===held)lock=null};
+    if(!prefs.awake||view!=='treino'||!cur?.startedAt){held.release();lock=null}
+  }catch{if(!wakeWarned)toast('O navegador não permitiu manter a tela ligada.');wakeWarned=true}
+  finally{requesting=false}
+}
+document.addEventListener('visibilitychange',wake);
+function begin(){
+  if(cur.startedAt||cur.finished)return;
+  const paused=[];
+  for(const [key,s] of Object.entries(sess)){
+    if(!s.startedAt||s.finished||key===cur.date+'-'+cur.day)continue;
+    s.duration=elapsed(s);s.startedAt=null;
+    put('sessions/'+key,s);
+    paused.push(D[s.day]);
+  }
+  if(paused.length)toast((paused.length>1?'Cronômetros pausados: ':'Cronômetro pausado: ')+paused.join(', ')+'.');
+  enableSound();cur.startedAt=Date.now();saveCur();wake();
+}
+function sessionBar(){
+  return `<div class="card session">
+  <div><span class="mute">${cur.finished?'Duração':'Tempo de treino'}</span><strong id="duration">${cur.finished&&!cur.duration?'—':clock(elapsed(cur))}</strong></div>
+  <button class="btn main" data-a="start" ${cur.finished?'hidden':''}>${cur.startedAt?'Pausar':cur.duration?'Retomar':'Iniciar treino'}</button>
+  <button id="next" class="link" data-a="next"></button></div>`;
+}
+// Só o exercício atual fica aberto; um toque no nome abre ou fecha os outros.
+const openEx=new Map(),exKey=e=>cur.date+'-'+e.id;
+function highlight(){
+  if(!$('next'))return;
+  const index=cur.finished?-1:cur.entries.findIndex(e=>e.sets.some(s=>!s.done));
+  app.querySelectorAll('.ex').forEach((c,i)=>{const e=cur.entries[i],open=openEx.get(exKey(e))??i===index;
+    c.classList.toggle('current',i===index);c.classList.toggle('open',open);c.classList.toggle('complete',e.sets.every(s=>s.done));
+    c.querySelector('.toggle').setAttribute('aria-expanded',open)});
+  $('next').textContent=index<0?'':('Próximo · '+cur.entries[index].name);
+  $('next').hidden=index<0;
+  if(cur.finished)app.querySelectorAll('.ex input,.ex button:not(.toggle),[data-f]').forEach(el=>el.disabled=true);
+  if(cur.startedAt)startClock();
+  wake();
+}
+function substitute(e){
+  if(touched(e)){toast('Troque apenas exercícios ainda sem registros.');return}
+  const options=Object.values(plan).flatMap(p=>p.items).filter(p=>!cur.entries.some(x=>sameEx(x,p)));
+  dlg.innerHTML=`<form id="swap"><h2>Trocar apenas neste treino</h2>
+    <label>Exercício da ficha<select id="choice"><option value="">Outro exercício</option>${options.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></label>
+    <label id="custom">Nome da alternativa<input id="altName" maxlength="80" required></label>
+    <p class="mute">Uma alternativa digitada mantém as metas e o descanso deste exercício.</p>
+    <button class="btn main">Substituir</button><button type="button" class="btn" data-x>Cancelar</button></form>`;
+  $('choice').onchange=()=>{$('custom').hidden=$('altName').disabled=$('choice').value!==''};
+  $('swap').onsubmit=ev=>{
+    ev.preventDefault();
+    const p=options[$('choice').value],name=p?.name||$('altName').value.trim();
+    if(!name||cur.entries.some(x=>norm(x.name)===norm(name)))return $('altName').setCustomValidity('Escolha um nome diferente.');
+    const original=e.original||e.id;
+    const replacement=p||{name,id:uid(),sets:e.sets.length,reps:e.reps,rest:e.rest,tip:'',alt:false};
+    Object.assign(e,replacement,{original,group:muscle(replacement),sets:Array.from({length:replacement.sets},()=>({kg:'',reps:'',done:false}))});
+    openEx.set(exKey(e),true);saveCur();dlg.close();render();
+  };
+  $('altName').oninput=()=>$('altName').setCustomValidity('');
+  dlg.showModal();
+}
+function finish(){
+  if(!completed(cur).length&&!num(cur.cardio)){toast('Conclua uma série ou registre o cardio.');return}
+  cur.duration=elapsed(cur);cur.startedAt=null;cur.finished=true;saveCur();
+  restEnd=0;$('rest').hidden=true;render();
+  dlg.innerHTML=`<div class="stk"><h2>Treino concluído</h2>
+    ${metrics([['Séries',completed(cur).length],['Volume',fmt(volume(cur))+' kg'],['Duração',cur.duration?clock(cur.duration):'—'],['Cardio',esc(cur.cardio||0)+' min']])}
+    <button class="btn main" data-x>Fechar</button><a href="#evolucao" data-x>Ver evolução →</a></div>`;
+  dlg.showModal();
+}
+function launch(key){
+  const s=sess[key];
+  day=Number(key.slice(-1));date=s?.date||null;cur=null;
+  open_();
+  if(!s?.finished&&(s?.startedAt||s?.duration||items(new Date().getDay()).length))begin();
+  location.hash='treino';
+}
+app.addEventListener('change',event=>{
+  const t=event.target;
+  if(t.id==='restore'){restore(t.files[0]);t.value='';return}
+  if(t.dataset.pref||t.id==='username'){
+    if(t.id==='username')prefs.name=t.value.trim();
+    else prefs[t.dataset.pref]=t.checked;
+    try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{toast('Não foi possível salvar as preferências.')}
+    enableSound();wake();
+  }
+});
