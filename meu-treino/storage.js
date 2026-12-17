@@ -85,7 +85,7 @@ function backup(){
 }
 function validateBackup(data){
   const dict=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  const entry=e=>dict(e)&&typeof e.id==='string'&&typeof e.name==='string'&&typeof e.reps==='string'&&Number.isFinite(e.rest)&&(!e.group||typeof e.group==='string');
+  const entry=e=>dict(e)&&typeof e.id==='string'&&typeof e.name==='string'&&typeof e.reps==='string'&&Number.isFinite(e.rest)&&(!e.group||typeof e.group==='string')&&(e.img===undefined||typeof e.img==='string');
   const number=n=>n===''||Number.isFinite(n);
   const series=s=>dict(s)&&number(s.kg)&&number(s.reps)&&typeof s.done==='boolean';
   const records={};

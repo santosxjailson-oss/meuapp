@@ -76,6 +76,7 @@ function perfil(){
     <label>Seu nome<input id="username" maxlength="36" autocomplete="given-name" value="${esc(prefs.name)}"></label>
     ${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter tela ligada durante o treino']].map(([id,label])=>`<label class="chk"><input type="checkbox" data-pref="${id}" ${prefs[id]?'checked':''}>${label}</label>`).join('')}
     <p class="mute">Som, vibração e tela ativa dependem do navegador e das permissões do dispositivo.</p></section>
+    ${aiSettings()}
     <section class="card end"><h2>Dados locais</h2><p>${Object.keys(sess).length} sessões neste navegador em <strong>${esc(location.origin)}</strong>.</p>
     <p>Use sempre o mesmo endereço e navegador. Antes de limpar os dados, trocar de porta ou mudar de dispositivo, exporte uma cópia da ficha, dos treinos e da dieta.</p>
     <button class="btn main" data-a="backup">Exportar cópia em JSON</button>

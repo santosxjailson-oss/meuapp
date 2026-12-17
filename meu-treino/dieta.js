@@ -93,6 +93,24 @@ window.criarDieta = (api) => {
     return { meals, tips: tips.join('\n').slice(0, 4000) };
   }
 
+  // resposta da IA → mesmo formato do importador de texto, conferindo cada campo
+  function fromAI(out) {
+    const clip = (v, max) => String(v ?? '').trim().slice(0, max);
+    const item = (x) => {
+      if (x.text) return textItem(clip(x.name, 400));
+      const unit = UNITS.includes(x.unit) ? x.unit : 'porção', w = measure(unit) ? amountOf(x.w) : 0;
+      return { id: uid(), name: clip(x.name, 80), qty: amountOf(x.qty) || 1, unit, ...(w ? { w } : {}), kcal: amountOf(x.kcal), p: amountOf(x.p), c: amountOf(x.c), g: amountOf(x.g) };
+    };
+    const meals = (out.meals || []).slice(0, 20).map((m, i) => {
+      const options = (m.options || []).slice(0, 26).map((o) => newOption(clip(o.name, 20), (o.items || []).slice(0, 40).map(item).filter((x) => x.name))).filter((o) => o.items.length);
+      const days = [...new Set(m.days || [])].filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+      const meal = { id: uid(), name: clip(m.name, 60) || 'Refeição ' + (i + 1), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(m.time) ? m.time : '', ...(days.length && days.length < 7 ? { days } : {}), items: options[0]?.items || [] };
+      if (options.length > 1) { options.forEach((o) => (o.name ||= letter(options))); meal.options = options; use(meal, options[0].id); }
+      return meal;
+    }).filter((m) => m.items.length);
+    return { meals, tips: clip(out.tips, 4000) };
+  }
+
   /* dados */
   const plan = () => stores.diet.plan || { goal: {}, meals: [] };
   const order = (a) => a.map((m, i) => [m, i]).sort(([a, i], [b, j]) => (a.time || '99').localeCompare(b.time || '99') || i - j).map(([m]) => m);
@@ -199,7 +217,7 @@ window.criarDieta = (api) => {
       const picker = `<div class="days" role="group" aria-label="Dia da semana">${ORDER.map((d) => `<button data-wd="${d}" aria-pressed="${d === w}" aria-label="${WDL[d]}">${WD[d]}</button>`).join('')}</div>`;
       const F = Object.entries(stores.foods).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt'));
       const saved = `<div class="list nested">${F.map(([id, f]) => `<div><span class="t"><strong>${esc(f.name)}</strong><span class="mute">${esc(amount(f))}${f.kcal === '' ? '' : ', ' + show(f.kcal, 'kcal') + ' kcal'}</span></span><button class="link" data-a="delfood" data-f="${esc(id)}" aria-label="Excluir ${esc(f.name)} dos salvos">Excluir</button></div>`).join('')}</div>`;
-      return shell('Dieta', P.meals.length ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
+      return shell('Dieta', P.meals.length ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${aiButton('dieta')}${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
         ${section(list, P.meals.length ? 'Nenhuma refeição neste dia da semana' : 'Nenhuma refeição no plano', 'Cadastre as refeições que se repetem. Elas aparecem no Diário nos dias escolhidos, prontas para marcar.')}
         <div class="sec">${P.tips != null ? fold('tips', 'Orientações', firstLine(P.tips), `<label>Texto das orientações<textarea id="dtips" maxlength="4000" rows="8">${esc(P.tips)}</textarea></label>`) : ''}${F.length ? fold('foods', 'Alimentos salvos', F.length === 1 ? '1 alimento' : F.length + ' alimentos', saved) : ''}</div>
         <p class="mute sec">Alimentos das tabelas TACO, 4ª ed., NEPA/UNICAMP, 2011, e TBCA, FoRC/USP (tbca.net.br).</p>${P.meals.length ? fab('newmeal', '+ Adicionar refeição') : ''}`);
@@ -294,12 +312,29 @@ window.criarDieta = (api) => {
   }
   function importForm() {
     const n = plan().meals.length;
-    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label><div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
+    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label>${aiConfig().key ? '<button class="btn" type="button" id="dai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado é enviado à OpenAI.</p>' : '<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
     let found = { meals: [], tips: '' };
-    const items = (list) => `<ul>${list.map((x) => `<li>${esc(x.name)}</li>`).join('')}</ul>`;
+    const items = (list) => `<ul>${list.map((x) => `<li>${x.text ? esc(x.name) : `${esc(amount(x))} de ${esc(x.name)}, ${show(x.kcal, 'kcal')} kcal`}</li>`).join('')}</ul>`;
+    const preview = () => {
+      $('dgo').disabled = !found.meals.length;
+      $('dprev').innerHTML = found.meals.length ? found.meals.map((m) => `<details><summary>${esc(m.name)}: ${m.options ? 'opções ' + m.options.map((o) => esc(o.name)).join(', ') : m.items.length + ' itens'}</summary>${m.options ? m.options.map((o) => `<p><strong>Opção ${esc(o.name)}</strong></p>${items(o.items)}`).join('') : items(m.items)}</details>`).join('') + (found.tips ? '<p class="mute">Orientações reconhecidas.</p>' : '') : $('dimp').value.trim() ? '<p class="mute">Nenhuma refeição reconhecida. Comece cada uma com "REFEIÇÃO 1 – Nome" ou use a IA.</p>' : '';
+    };
     $('dimp').oninput = () => {
-      found = parse($('dimp').value); $('dgo').disabled = !found.meals.length;
-      $('dprev').innerHTML = found.meals.length ? found.meals.map((m) => `<details><summary>${esc(m.name)}: ${m.options ? 'opções ' + m.options.map((o) => esc(o.name)).join(', ') : m.items.length + ' itens'}</summary>${m.options ? m.options.map((o) => `<p><strong>Opção ${esc(o.name)}</strong></p>${items(o.items)}`).join('') : items(m.items)}</details>`).join('') + (found.tips ? '<p class="mute">Orientações reconhecidas.</p>' : '') : $('dimp').value.trim() ? '<p class="mute">Nenhuma refeição reconhecida. Comece cada uma com "REFEIÇÃO 1 – Nome".</p>' : '';
+      found = parse($('dimp').value); preview();
+      if ($('dai')) $('dai').disabled = !$('dimp').value.trim();
+    };
+    if ($('dai')) $('dai').onclick = async () => {
+      const text = $('dimp').value.trim(), round = aiRound, button = $('dai');
+      button.disabled = true; $('dgo').disabled = true; $('dprev').innerHTML = '<p class="mute">Organizando…</p>';
+      let result, error;
+      try { result = fromAI(await aiReadDiet(text)); if (!result.meals.length) throw Error('A IA não encontrou refeições nesse texto.'); } catch (err) { error = err; }
+      // Diálogo fechado ou texto alterado durante a espera: a resposta é descartada.
+      if (round !== aiRound || text !== $('dimp').value.trim()) return;
+      button.disabled = false;
+      if (error) { found = parse(text); preview(); $('dprev').insertAdjacentHTML('afterbegin', `<p>${esc(error.message)}</p>`); return; }
+      found = result; preview();
+      $('dprev').insertAdjacentHTML('afterbegin', '<p class="mute">Organizado pela IA. Calorias, macros e pesos são estimativas: confira antes de salvar.</p>');
+      if (aiConfig().auto) $('df').requestSubmit();
     };
     $('df').onsubmit = (e) => {
       e.preventDefault(); if (!found.meals.length) return;
@@ -458,5 +493,7 @@ window.criarDieta = (api) => {
   }
   const input = (t) => { if (t.id === 'dnote') { log.note = t.value; saveLog(); } else if (t.id === 'dtips') { const p = clone(plan()); p.tips = t.value; savePlan(p); } };
   const changeEv = (t) => { if (t.id === 'ddate' && t.value && t.value <= today()) { date = t.value === today() ? null : t.value; render(); } };
-  return { stores, view, home, click, input, change: changeEv };
+  // usado pela IA: troca as refeições do plano e devolve como desfazer
+  const replaceMeals = (meals) => { const old = clone(plan()); viewing.clear(); savePlan({ ...clone(old), meals }); return () => savePlan(old); };
+  return { stores, plan, replaceMeals, units: UNITS, view, home, click, input, change: changeEv };
 };

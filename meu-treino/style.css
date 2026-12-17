@@ -71,7 +71,44 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 /* Controle segmentado (dias) */
 .days{display:flex;gap:var(--sp-2);margin-top:var(--sp-18);background:var(--fill);border:1px solid var(--edge);border-radius:var(--radius-pill);padding:var(--sp-4)}
 .days button{flex:1;min-height:var(--touch);border-radius:var(--radius-pill);padding:var(--sp-4) var(--sp-2);font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--mute)}
-.days button[aria-pressed=true]{background:var(--segment-on);color:var(--ink);font-weight:var(--fw-strong);box-shadow:var(--shadow-segment)}
+.days a{flex:1;display:grid;place-items:center;min-height:var(--touch);border-radius:var(--radius-pill);font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--mute);text-decoration:none}
+.days button[aria-pressed=true],.days a[aria-current]{background:var(--segment-on);color:var(--ink);font-weight:var(--fw-strong);box-shadow:var(--shadow-segment)}
+
+/* Imagens do exercício: recolhidas; abertas, animação com o músculo ao lado */
+.demo summary{display:flex;align-items:center;min-height:var(--touch);cursor:pointer;color:var(--act);font-weight:var(--fw-medium);font-size:var(--fs-small)}
+.demo summary::after{content:'▾';margin-left:var(--sp-6)}
+.demo[open] summary::after{content:'▴'}
+.demobody{display:flex;align-items:flex-start;gap:var(--sp-10)}
+.exfig{margin:0;flex:1;min-width:0}
+.anim{position:relative;aspect-ratio:3/2}
+.anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius-lg)}
+.anim img+img{animation:quadro 1.6s steps(1) infinite}
+@keyframes quadro{0%{opacity:0}50%{opacity:1}}
+.exfig figcaption{margin-top:var(--sp-6)}
+.exfig.single img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:var(--radius-lg)}
+/* desenho: três quadros em sequência sobre fundo escuro */
+.draw .anim{aspect-ratio:1;max-width:260px;margin-inline:auto;background:var(--draw-bg);border-radius:var(--radius-lg)}
+.draw .anim img{object-fit:contain;opacity:0;animation:quadro3 2.4s steps(1) infinite}
+.draw .anim img:nth-child(2){animation-delay:.8s}
+.draw .anim img:nth-child(3){animation-delay:1.6s}
+@keyframes quadro3{0%{opacity:1}33.333%,100%{opacity:0}}
+.media{flex:1;min-width:0;display:grid;gap:var(--sp-8)}
+.days.kinds{margin:0}
+/* sem animação, os quadros ficam lado a lado */
+@media(prefers-reduced-motion:reduce){.anim{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);aspect-ratio:auto}.anim img{position:static;height:auto;aspect-ratio:3/2}.draw .anim{grid-template-columns:repeat(3,1fr);max-width:none;aspect-ratio:auto}.draw .anim img{opacity:1;aspect-ratio:1}}
+.imgres{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-8)}
+.imgres:empty{display:none}
+.imgres p{grid-column:1/-1}
+.imgres button{display:grid;gap:var(--sp-4);align-content:start;font-size:var(--fs-label);text-align:left;color:var(--mute)}
+.imgres img,.imgcur img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:var(--radius-lg)}
+.imgcur{display:flex;align-items:center;gap:var(--sp-12)}
+.imgcur img{width:50%}
+
+.musc{margin:0;margin-inline:auto;width:96px;flex:none;display:grid;gap:var(--sp-4);text-align:center}
+.musc svg{width:100%}
+.musc .body{fill:var(--line)}
+.musc .hit{fill:var(--act)}
+.musc figcaption{display:grid;font-size:var(--fs-label)}
 
 /* Indicadores: um único bloco dividido por linhas */
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-card);overflow:hidden}
@@ -138,7 +175,7 @@ dialog .metrics div{padding:var(--sp-12)}
 .row{display:flex;gap:var(--sp-6) var(--sp-18);flex-wrap:wrap;align-items:center}
 
 /* Navegação: barra flutuante embaixo no celular, painel lateral no desktop */
-#nav{position:fixed;z-index:var(--z-nav);inset:auto var(--nav-gap) calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-pill);display:grid;grid-template-columns:repeat(6,1fr);padding:var(--sp-6)}
+#nav{position:fixed;z-index:var(--z-nav);inset:auto var(--nav-gap) calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-pill);display:grid;grid-template-columns:repeat(5,1fr);padding:var(--sp-6)}
 #nav b,#save{display:none}
 #nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--tab-h);border-radius:var(--radius-pill);color:var(--mute);font-size:var(--fs-tab);font-weight:var(--fw-medium)}
 #nav a[aria-current]{color:var(--act);font-weight:var(--fw-strong);background:var(--fill)}
@@ -296,7 +333,7 @@ body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))
   .card,.hero{padding:var(--sp-14)}
   .list{padding-block:var(--sp-4)}
   .two{grid-template-columns:1fr}
-  .days button{font-size:var(--fs-caption)}
+  .days button,.days a{font-size:var(--fs-caption)}
   .set{gap:var(--sp-6)}
   .distribution{grid-template-columns:1fr 1fr 25px}
 }

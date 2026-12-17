@@ -17,7 +17,12 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 | `style.css` | Componentes e layout, só com tokens: celular primeiro, desktop a partir de 900 px |
 | `design-system.html` | Referência visual dos tokens e componentes, com troca de tema. Não é usada pelo app |
 | `storage.js` | Leitura, gravação, backup e restauração. Ainda migra rascunhos antigos (chaves `meu-treino:`) |
-| `app.js` | Telas de treino, fichas e evolução, edição, séries, histórico, descanso e relógio |
+| `app.js` | Rotas, tela de evolução, ações das séries, histórico, descanso e relógio |
+| `treino.js` | Módulo Treino: modos Treinar (`#treino`) e Minha ficha (`#ficha`), cartões de exercício, formulário de exercício e edição da sessão e da ficha |
+| `imagens.js` | Liga o nome do exercício a duas fotos do [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), carregadas pelo jsDelivr. Para outros exercícios, o formulário busca no catálogo completo (termos em português são traduzidos por `TERMS`) e grava o id em `img`, na ficha e na sessão. Sem escolha, vale o nome. **Direitos das imagens não confirmados** (ver README do projeto): revisar antes de publicar |
+| Desenhos | Workout Guide (CC BY-SA 4.0, crédito obrigatório no cartão), três quadros. `DRAWINGS` liga os nomes da ficha; para os demais, a IA procura o equivalente. O cartão alterna Desenho/Foto (preferência em `mt-view`) |
+| Imagens | `imageOf()`: escolha do usuário (`img`), nome conhecido e, por fim, achado da IA em `mt-images` (fora do backup). Sem correspondência e com chave salva, a IA procura no Free Exercise DB e depois no Wikimedia Commons (com autor e licença). O desenho do músculo é próprio, em `muscleMap()`. No cartão, tudo fica em "Ver execução", recolhido; as duas fotos alternam como animação (lado a lado com movimento reduzido) |
+| `ai.js` | IA da OpenAI (API Responses): chave em Perfil (`mt-ai`, fora do backup), "Montar com IA" em Minha ficha e em Dieta → Plano, prévia, Aplicar e Desfazer. "Importar ficha" (Minha ficha, em `treino.js`) lê dia da semana + "nome 4x8-12 90s" sem IA; "Organizar com IA" aceita texto livre. Em "Importar dieta", "Organizar com IA" estrutura o texto colado (quantidade, unidade, peso da medida, calorias, opções). A chamada sai direto do navegador: antes de publicar para outras pessoas, mover a chave para um servidor |
 | `workout.js` | Cronômetro do treino, substituições, resumo, som, vibração e tela ligada. A duração exclui pausas |
 | `dashboard.js` | Início, perfil, calendário e indicadores. Recordes são aumentos da maior carga anterior; a meta semanal é a quantidade de dias da ficha |
 | `dieta.js` | Aba Dieta: diário, plano, alimentos, metas e cálculo. Expõe `criarDieta(api)`, chamado em `app.js` |
@@ -27,17 +32,17 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 ## Como rodar
 
-Abra `index.html` pelo Live Preview do VS Code, ou sirva a pasta por HTTP. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
+Abra `meu-treino/index.html` pelo Live Preview do VS Code, ou sirva esta pasta por HTTP. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
 
-Testes: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` (Playwright e Chromium). O Playwright não está instalado neste computador.
+Testes, a partir de `meu-treino/`: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` (Playwright e Chromium). O Playwright não está instalado neste computador.
 
 ## Telas
 
 | Rota | O que faz |
 |---|---|
 | início (sem rota) | Treino do dia, semana e números dos últimos 30 dias |
-| `#treino` | Séries do dia com kg, repetições e conclusão; última marca; aviso de aumento de carga; descanso; cardio, esforço e observações |
-| `#ficha` | Adicionar, editar, reordenar e excluir exercícios nos sete dias, com desfazer na exclusão |
+| `#treino` | Aba Treino, modo Treinar. Séries do dia com kg, repetições e conclusão; última marca; adicionar, editar, mover, trocar e remover exercício (só hoje ou também nos próximos); aviso de aumento de carga; descanso; cardio, esforço e observações |
+| `#ficha` | Aba Treino, modo Minha ficha. Adicionar, editar, reordenar e excluir exercícios nos sete dias, copiar para outro dia e treinar o dia escolhido na data de hoje, com desfazer na exclusão |
 | `#dieta` | Diário (plano do dia, marcar refeição, ajustar, observações, últimos 7 dias) e Plano (metas, refeições, alimentos salvos) |
 | `#evolucao` | Gráfico por exercício, indicadores, calendário, séries por semana (8 semanas) e histórico com ver, abrir e excluir |
 | `#perfil` | Preferências, exportar e restaurar cópia em JSON |
@@ -57,7 +62,7 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 ```json
 { "date": "2026-12-16", "day": 3, "finished": false, "cardio": "10", "effort": "7", "note": "",
   "entries": [{ "id": "d3e0", "name": "Step-up em banco baixo", "reps": "8–10/lado", "rest": 75, "alt": false, "tip": "",
-    "sets": [{ "kg": 27.5, "reps": 10, "done": true }] }], "updatedAt": 1797455526218 }
+    "sets": [{ "kg": 27.5, "reps": 10, "done": true }] }], "snapshotVersion": 1, "updatedAt": 1797455526218 }
 ```
 
 - `reps` da ficha é texto: aceita `8–12`, `8–10/lado` e `30–45 s`.
@@ -106,7 +111,8 @@ Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 20
 2. **Última vez:** busca a sessão anterior mais recente com o mesmo `id` ou o mesmo nome, ignorando maiúsculas.
 3. **Aumentar a carga:** o aviso aparece quando a última sessão teve ao menos o número de séries atual, alguma com carga, e todas atingiram o topo da faixa. Não vale para exercícios por tempo.
 4. **Descanso:** começa ao marcar a série e usa horário de término, então não atrasa com a aba em segundo plano.
-5. **Ficha alterada:** exercícios sem registro seguem a ficha nova. Os já registrados são preservados. Treino concluído não muda.
+5. **Ficha alterada:** a primeira gravação fixa os exercícios da sessão (`snapshotVersion: 1`); até lá, a tela segue a ficha. Mudanças em Minha ficha não alteram sessões iniciadas. Sessões antigas com atividade são preservadas e ganham o campo ao salvar.
+10. **Alcance da edição em Treinar:** "Somente hoje" altera só a sessão. "Hoje e próximos treinos" altera também a ficha, e só existe na data de hoje para exercício que veio dela. Trocar de forma permanente cria um exercício novo, sem cargas copiadas. Exercício com registros não é trocado, e só é removido após confirmação.
 6. **Data local:** nunca usar `toISOString()` para a data do treino.
 7. **Gravação:** espera 400 ms sem alterações e grava tudo de uma vez a partir da cópia em memória (`mem`). Grava também ao ocultar ou fechar a página. Se falhar, repete a cada 5 s.
 8. **Texto do usuário:** passar por `esc()` antes de entrar no HTML.
