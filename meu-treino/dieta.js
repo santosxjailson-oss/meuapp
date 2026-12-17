@@ -3,7 +3,7 @@
 window.criarDieta = (api) => {
   const { esc, num, br, clone, uid, put, toast, dlg, shell, today, dm, iso, toD, render, check } = api;
   const $ = (i) => document.getElementById(i);
-  const stores = { diet: {}, dietlog: {}, foods: {} }; // espelho das três coleções, preenchido por loadRecords (storage.js)
+  const stores = { diet: {}, dietlog: {}, foods: {}, combos: {} }; // espelho das coleções, preenchido por loadRecords (storage.js)
   const K = [['kcal', 'Calorias', 'kcal'], ['p', 'Proteína', 'g'], ['c', 'Carboidratos', 'g'], ['g', 'Gorduras', 'g']];
   const UNITS = ['g', 'ml', 'unidade', 'fatia', 'colher', 'concha', 'copo', 'dose', 'porção'];
   const MEALS = ['Café da manhã', 'Lanche da manhã', 'Almoço', 'Lanche da tarde', 'Pré-treino', 'Pós-treino', 'Jantar', 'Ceia'];
@@ -207,6 +207,13 @@ window.criarDieta = (api) => {
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const dayLabel = (d) => { const x = toD(d), n = `${x.getDate()} ${MES[x.getMonth()]}`; return d === today() ? 'Hoje, ' + n : d === shift(today(), -1) ? 'Ontem, ' + n : WD[x.getDay()] + ', ' + n; };
   const firstLine = (s) => esc(String(s || '').split('\n')[0].slice(0, 48));
+  const comboList = () => Object.entries(stores.combos).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt'));
+  const comboInfo = (c) => (c.items.length === 1 ? '1 item' : c.items.length + ' itens') + (c.items.some((x) => !x.text) ? ', ' + show(sum([c]).kcal, 'kcal') + ' kcal' : '');
+  function combos() {
+    const C = comboList();
+    const rows = C.map(([id, c]) => `<div><span class="t"><strong>${esc(c.name)}</strong><span class="mute">${comboInfo(c)}</span></span><button class="link" data-a="editcombo" data-c="${esc(id)}" aria-label="Editar ${esc(c.name)}">Editar</button><button class="link" data-a="delcombo" data-c="${esc(id)}" aria-label="Excluir ${esc(c.name)}">Excluir</button></div>`).join('');
+    return fold('combos', 'Refeições prontas', C.length ? String(C.length) : 'Tapioca com queijo, cuscuz com ovo…', `${C.length ? `<div class="list nested">${rows}</div>` : '<p class="mute">Monte uma vez e registre tudo com um toque em Adicionar alimento.</p>'}<div class="row"><button class="link" data-a="newcombo">+ Criar refeição pronta</button></div>`);
+  }
   function view() {
     load();
     const P = plan(), goal = P.goal || {}, g = +goal.kcal || 0, has = K.some(([k]) => +goal[k]);
@@ -219,7 +226,7 @@ window.criarDieta = (api) => {
       const saved = `<div class="list nested">${F.map(([id, f]) => `<div><span class="t"><strong>${esc(f.name)}</strong><span class="mute">${esc(amount(f))}${f.kcal === '' ? '' : ', ' + show(f.kcal, 'kcal') + ' kcal'}</span></span><button class="link" data-a="delfood" data-f="${esc(id)}" aria-label="Excluir ${esc(f.name)} dos salvos">Excluir</button></div>`).join('')}</div>`;
       return shell('Dieta', P.meals.length ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${aiButton('dieta')}${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
         ${section(list, P.meals.length ? 'Nenhuma refeição neste dia da semana' : 'Nenhuma refeição no plano', 'Cadastre as refeições que se repetem. Elas aparecem no Diário nos dias escolhidos, prontas para marcar.')}
-        <div class="sec">${P.tips != null ? fold('tips', 'Orientações', firstLine(P.tips), `<label>Texto das orientações<textarea id="dtips" maxlength="4000" rows="8">${esc(P.tips)}</textarea></label>`) : ''}${F.length ? fold('foods', 'Alimentos salvos', F.length === 1 ? '1 alimento' : F.length + ' alimentos', saved) : ''}</div>
+        <div class="sec">${combos()}${P.tips != null ? fold('tips', 'Orientações', firstLine(P.tips), `<label>Texto das orientações<textarea id="dtips" maxlength="4000" rows="8">${esc(P.tips)}</textarea></label>`) : ''}${F.length ? fold('foods', 'Alimentos salvos', F.length === 1 ? '1 alimento' : F.length + ' alimentos', saved) : ''}</div>
         <p class="mute sec">Alimentos das tabelas TACO, 4ª ed., NEPA/UNICAMP, 2011, e TBCA, FoRC/USP (tbca.net.br).</p>${P.meals.length ? fab('newmeal', '+ Adicionar refeição') : ''}`);
     }
     const M = log.meals.filter((m) => !m.skip), now = log.date === today(), eat = sum(M.filter((m) => m.done));
@@ -227,7 +234,7 @@ window.criarDieta = (api) => {
     const main = `<b id="dkcal">${show(eat.kcal, 'kcal')}</b>${g ? ' / ' + show(g, 'kcal') : ''} kcal`;
     return shell('Dieta', nav, tabs, `${summary(eat, goal, main, now && g ? `<span id="dleft">${left(eat, goal)}</span>` : 'Consumido', has ? '' : goalBtn)}
       ${section(M, 'Nenhuma refeição neste dia', 'Adicione uma aqui ou monte sua rotina em Plano.')}
-      <div class="sec">${fold('note', 'Observações', firstLine(log.note) || 'Fome, água, refeição fora de casa', `<label>Anotação do dia<textarea id="dnote" maxlength="1000" placeholder="Fome, água, refeição fora de casa">${esc(log.note)}</textarea></label>`)}${week()}</div>
+      <div class="sec">${combos()}${fold('note', 'Observações', firstLine(log.note) || 'Fome, água, refeição fora de casa', `<label>Anotação do dia<textarea id="dnote" maxlength="1000" placeholder="Fome, água, refeição fora de casa">${esc(log.note)}</textarea></label>`)}${week()}</div>
       ${M.length ? fab('quick', '+ Registrar alimento') : ''}`);
   }
 
@@ -284,7 +291,7 @@ window.criarDieta = (api) => {
   // menu ⋯ da refeição, como painel de ações
   function menu(m) {
     const plano = tab === 'plano', w = weekday(), b = (a, t, red) => `<button type="button" class="act${red ? ' red' : ''}" data-a="${a}">${t}</button>`;
-    const list = [b('meal', 'Editar refeição'), m.options && b('addtext', 'Adicionar texto'),
+    const list = [b('meal', 'Editar refeição'), m.items.length && b('savecombo', 'Salvar como refeição pronta'), m.options && b('addtext', 'Adicionar texto'),
       plano && b('newopt', 'Nova opção'), plano && m.options && b('delopt', `Excluir opção ${esc(m.options.find((o) => o.id === m.option)?.name || '')}`),
       plano && (m.days?.length || 7) > 1 && b('asksplit', 'Mudar só na ' + WDL[w] + '<span class="mute">Pede confirmação</span>'),
       b('delmeal', plano ? 'Excluir refeição' : 'Excluir só deste dia', true)].filter(Boolean);
@@ -297,6 +304,37 @@ window.criarDieta = (api) => {
       dlg.close(); click(el);
     }));
     wire(); sheet();
+  }
+  const newCombo = (items = []) => ({ id: uid(), name: '', items: clone(items).map((x) => ({ ...x, id: uid() })) });
+  function comboForm(draft) {
+    const old = stores.combos[draft.id];
+    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><h2>${old ? 'Editar refeição pronta' : 'Nova refeição pronta'}</h2><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+      <label>Nome<input id="dcn" required maxlength="60" autocomplete="off" placeholder="Ex.: Tapioca com queijo" value="${esc(draft.name)}"></label>
+      ${draft.items.length ? `<div class="list nested">${draft.items.map((x) => `<div><span class="t">${esc(x.name)}${x.text ? '' : `<span class="mute">${esc(amount(x))}${x.kcal === '' ? '' : ', ' + show(x.kcal, 'kcal') + ' kcal'}</span>`}</span>${x.text ? '' : `<button type="button" class="link" data-e="${esc(x.id)}" aria-label="Editar ${esc(x.name)}">Editar</button>`}<button type="button" class="link" data-r="${esc(x.id)}" aria-label="Remover ${esc(x.name)}">Remover</button></div>`).join('')}</div><p class="mute">Total: ${comboInfo(draft)}</p>` : '<p class="mute">Adicione os alimentos que fazem parte dela.</p>'}
+      <div class="row"><button type="button" class="link" id="dcadd">+ Alimento</button></div><p class="mute" id="dchint" role="status"></p>${actions(old)}</form>`;
+    $('dcn').oninput = () => (draft.name = $('dcn').value);
+    $('dcadd').onclick = () => foodForm(draft);
+    dlg.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => foodForm(draft, draft.items.find((x) => x.id === b.dataset.e))));
+    dlg.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { draft.items = draft.items.filter((x) => x.id !== b.dataset.r); comboForm(draft); }));
+    $('df').onsubmit = (e) => {
+      e.preventDefault(); const name = draft.name.trim(); if (!name) return;
+      if (!draft.items.length) { $('dchint').textContent = 'Adicione pelo menos um alimento.'; return; }
+      const c = { name, items: clone(draft.items), uses: old?.uses || 0 };
+      put('combos/' + draft.id, c); stores.combos[draft.id] = clone(c); dlg.close(); render(); toast('Refeição pronta salva');
+    };
+    if (old) $('ddel').onclick = () => { dlg.close(); removeCombo(draft.id); };
+    sheet();
+  }
+  function removeCombo(id) {
+    const old = clone(stores.combos[id]); delete stores.combos[id]; put('combos/' + id, null); render();
+    toast('Refeição pronta excluída', () => { stores.combos[id] = old; put('combos/' + id, old); render(); });
+  }
+  // lança todos os itens da refeição pronta de uma vez; "replaces" é o item em texto que ela substitui
+  function addCombo(mealId, id, replaces) {
+    const c = stores.combos[id], done = undoable(c.name + ' adicionado');
+    c.uses = (c.uses || 0) + 1; put('combos/' + id, c);
+    change(mealId, (m) => { m.items = [...m.items.filter((y) => y.id !== replaces), ...clone(c.items).map((x) => ({ ...x, id: uid() }))]; });
+    done();
   }
   function textForm(mealId, it) {
     dlg.innerHTML = `<form method="dialog" id="df"><h2>${it ? 'Editar item' : 'Adicionar texto'}</h2><label>Item<textarea id="dtx" required maxlength="400">${esc(it?.name)}</textarea></label>${it ? '<button class="link" type="button" id="dswap">Trocar por alimento com calorias</button>' : ''}${actions(it)}</form>`;
@@ -354,12 +392,15 @@ window.criarDieta = (api) => {
     const hit = (a) => a.filter((f) => w.every((x) => f.key.includes(x))).sort((a, b) => b.key.startsWith(w[0]) - a.key.startsWith(w[0]) || a.key.length - b.key.length);
     return [...hit(Object.values(stores.foods).map((f) => ({ ...f, key: norm(f.name) }))), ...hit(T || [])].slice(0, 12);
   }
+  // mealId é a refeição de destino, ou o rascunho quando se está montando uma refeição pronta
   function foodForm(mealId, it, saved, replaces) {
+    const draft = typeof mealId === 'object' ? mealId : null;
+    const apply = (fn) => { if (draft) { fn(draft); comboForm(draft); } else change(mealId, fn); };
     let base = it && it.qty ? clone(it) : null, found = [], unit = it?.unit || 'g';
     const typed = {}, U = [...new Set([unit, ...UNITS])]; // pesos já informados neste formulário, por medida
-    const meal = meals().find((x) => x.id === mealId), opt = meal?.options?.find((o) => o.id === meal.option);
-    const sub = [meal && esc(meal.name), meal?.time && esc(meal.time), opt && 'Opção ' + esc(opt.name)].filter(Boolean).join(' · ');
-    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2>${sub ? `<p class="mute">${sub}</p>` : ''}</div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    const meal = draft || meals().find((x) => x.id === mealId), opt = meal?.options?.find((o) => o.id === meal.option);
+    const sub = draft ? esc(draft.name || 'Nova refeição pronta') : [meal && esc(meal.name), meal?.time && esc(meal.time), opt && 'Opção ' + esc(opt.name)].filter(Boolean).join(' · ');
+    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2>${sub ? `<p class="mute">${sub}</p>` : ''}</div><button type="button" class="x" ${draft ? 'id="dback" aria-label="Voltar">‹' : 'data-x aria-label="Fechar">×'}</button></div>
       <label>Alimento<input id="dn" type="search" required maxlength="100" autocomplete="off" placeholder="Busque ou digite um novo" value="${esc(it?.name)}"></label><p class="mute" id="drec" hidden>Usados com frequência</p><div class="list results" id="dres"></div>
       <div class="qty"><label for="dq">Quantidade</label><div class="stepper"><button type="button" data-s="-1" aria-label="Diminuir">−</button><input id="dq" inputmode="decimal" maxlength="8" autocomplete="off" required value="${esc(br(it?.qty ?? 100))}"><button type="button" data-s="1" aria-label="Aumentar">+</button><span class="mute" id="dqt"></span></div></div>
       <div class="units" role="group" aria-label="Unidade" id="du"></div>
@@ -385,13 +426,15 @@ window.criarDieta = (api) => {
       $('dqt').textContent = plural(q, unit) + (measure(unit) && g ? ` · ≈ ${br(r1(g))} g` : '');
       if (k === '') { $('dpv').innerHTML = '<span class="mute">Escolha um alimento da lista ou preencha os valores.</span>'; return; }
       const rest = meal ? sum([{ items: meal.items.filter((y) => y.id !== (it?.id || replaces)) }]).kcal : 0;
-      $('dpv').innerHTML = `<strong>${show(k, 'kcal')} kcal</strong><span>${K.slice(1).map(([kk, n]) => `${n.charAt(0)} ${v[kk] === '' ? '–' : show(v[kk], kk)} g`).join(' · ')}</span>${meal ? `<span class="mute">${esc(meal.name)} passa a ter ${show(rest + k, 'kcal')} kcal</span>` : ''}`;
+      $('dpv').innerHTML = `<strong>${show(k, 'kcal')} kcal</strong><span>${K.slice(1).map(([kk, n]) => `${n.charAt(0)} ${v[kk] === '' ? '–' : show(v[kk], kk)} g`).join(' · ')}</span>${meal ? `<span class="mute">${esc(meal.name || 'A refeição pronta')} passa a ter ${show(rest + k, 'kcal')} kcal</span>` : ''}`;
     };
     const guess = () => { const v = vals(), e = est(v); el('kcal').placeholder = e === '' ? '' : e; preview(); };
     const list = async () => {
       const q = $('dn').value, typed = !!q.trim(), T = typed ? await table() : []; if (!f.isConnected || q !== $('dn').value) return;
       if (!T) hint('A tabela de alimentos não carregou. Preencha os valores do rótulo.');
-      found = search(q, T); $('drec').hidden = typed || !found.length; if (typed && !found.length) more(); $('dres').innerHTML = found.map((x, i) => `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>`).join('');
+      const words = norm(q).split(/\s+/).filter(Boolean);
+      const ready = it || draft ? [] : comboList().filter(([, c]) => words.every((w) => norm(c.name).includes(w))).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0)).slice(0, 6).map(([combo, c]) => ({ ...c, combo }));
+      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) more(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>`).join('');
     };
     // proporção entre o que está no formulário e a referência; por peso quando os dois lados têm gramas
     const factor = (q) => { const now = grams({ qty: q, unit, w: wval() }), ref = grams(base); return now && ref ? now / ref : unit === base.unit && !base.w ? q / base.qty : 0; };
@@ -425,6 +468,7 @@ window.criarDieta = (api) => {
     });
     $('dres').onclick = (e) => {
       const x = found[e.target.closest('[data-r]')?.dataset.r]; if (!x) return;
+      if (x.combo) { dlg.close(); return addCombo(mealId, x.combo, replaces); }
       base = x; $('dn').value = x.name; $('dres').innerHTML = ''; $('drec').hidden = true; $('dmore').open = x.kcal === '';
       unit = x.unit; chips(); $('dw').value = br(x.w ?? ''); wbox(); $('dq').value = br(x.qty); scale();
       const m = Object.keys(suggestion(x.name));
@@ -436,10 +480,13 @@ window.criarDieta = (api) => {
       if (v.kcal === '') v.kcal = est(v);
       const x = { id: it?.id || replaces || uid(), name, qty, unit, ...v, ...(wval() > 0 ? { w: wval() } : {}) };
       keep(x, !it); dlg.close();
-      change(mealId, (m) => { const i = m.items.findIndex((y) => y.id === x.id); i < 0 ? m.items.push(x) : (m.items[i] = x); });
-      if (e.submitter?.value === 'more') foodForm(mealId, null, name + ' adicionado.');
+      const upsert = (m) => { const i = m.items.findIndex((y) => y.id === x.id); i < 0 ? m.items.push(x) : (m.items[i] = x); };
+      const again = e.submitter?.value === 'more';
+      if (draft && again) upsert(draft); else apply(upsert);
+      if (again) foodForm(mealId, null, name + ' adicionado.');
     };
-    if (it) $('ddel').onclick = () => { const done = undoable('Alimento excluído'); dlg.close(); change(mealId, (m) => (m.items = m.items.filter((y) => y.id !== it.id))); done(); };
+    if (it) $('ddel').onclick = () => { const done = draft ? null : undoable('Alimento excluído'); dlg.close(); apply((m) => (m.items = m.items.filter((y) => y.id !== it.id))); done?.(); };
+    if (draft) $('dback').onclick = () => comboForm(draft);
     chips(); wbox(); guess(); sheet();
     if (!it) list();
   }
@@ -468,6 +515,9 @@ window.criarDieta = (api) => {
     else if (a === 'import') importForm();
     else if (a === 'quick') { const M = log.meals.filter((x) => !x.skip), t = M.find((x) => !x.done) || M[M.length - 1]; if (t) { opened.set(mealKey(t.id), true); foodForm(t.id); } }
     else if (a === 'delfood') { const k = b.dataset.f, old = clone(stores.foods[k]); delete stores.foods[k]; put('foods/' + k, null); render(); toast('Alimento excluído dos salvos', () => { stores.foods[k] = old; put('foods/' + k, old); render(); }); }
+    else if (a === 'newcombo') comboForm(newCombo());
+    else if (a === 'editcombo') { const k = b.dataset.c; comboForm({ id: k, name: stores.combos[k].name, items: clone(stores.combos[k].items) }); }
+    else if (a === 'delcombo') removeCombo(b.dataset.c);
     else if (!m) return;
     else if (a === 'toggle') { const card = b.closest('.ex'), open = card.classList.toggle('open'); opened.set(openKey(id), open); b.setAttribute('aria-expanded', open); }
     else if (a === 'menu') menu(m);
@@ -486,6 +536,7 @@ window.criarDieta = (api) => {
       viewing.delete(id); savePlan(p); render(); done();
     }
     else if (a === 'meal') mealForm(m);
+    else if (a === 'savecombo') comboForm(newCombo(m.items));
     else if (a === 'delmeal') removeMeal(m);
     else if (a === 'split') split(id);
     else if (a === 'repeat') repeat(eaten().filter((x) => match(log.meals, x)?.id === id && differs(x)));

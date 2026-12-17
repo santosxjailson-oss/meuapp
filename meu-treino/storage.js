@@ -3,7 +3,7 @@ const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
 // `mem` é a cópia em memória de tudo o que está em mt-db. As gravações esperam
 // 400 ms sem alterações e são feitas a partir dela, sem reler o armazenamento.
 let prefs={}, pending=new Map(), mem={}, retry, wait;
-const dietKinds=['diet','dietlog','foods'];
+const dietKinds=['diet','dietlog','foods','combos'];
 // Resultados derivados de plan e sess; descartados a cada gravação ou carga.
 let memo={};
 const status=t=>{$('save').textContent=$('save2').textContent=t};
@@ -47,7 +47,7 @@ addEventListener('storage',e=>{
 });
 function loadRecords(all){
   plan={};sess={};memo={};
-  const food=dieta.stores;food.diet={};food.dietlog={};food.foods={};
+  const food=dieta.stores;food.diet={};food.dietlog={};food.foods={};food.combos={};
   for(const [path,value] of Object.entries(all)){
     if(!path.startsWith(prefix))continue;
     const [kind,id]=path.slice(prefix.length).split('/');
@@ -111,6 +111,7 @@ function validateBackup(data){
     diet:(id,v)=>id==='plan'&&dict(v.goal)&&Object.values(v.goal).every(number)&&(v.tips===undefined||text(v.tips))&&meals(v.meals),
     dietlog:(id,v)=>/^\d{4}-\d\d-\d\d$/.test(id)&&v.date===id&&text(v.note)&&meals(v.meals),
     foods:(id,v)=>/^\w+$/.test(id)&&food(v),
+    combos:(id,v)=>/^\w+$/.test(id)&&text(v.name)&&items(v.items),
   };
   for(const kind of dietKinds){
     if(data[kind]===undefined)continue;
@@ -128,7 +129,7 @@ async function restore(file){
   try{
     const data=JSON.parse(await file.text()),records=validateBackup(data);
     const kept=dietKinds.filter(k=>data[k]===undefined);
-    if(!confirm('Substituir a ficha'+(kept.length?'':', a dieta')+' e todo o histórico deste navegador pela cópia com '+Object.keys(data.sessions).length+' sessões?'+(kept.length?' A cópia não traz a dieta, então a atual é mantida.':'')+' Exporte os dados atuais antes de continuar.'))return;
+    if(!confirm('Substituir a ficha'+(kept.includes('diet')?'':', a dieta')+' e todo o histórico deste navegador pela cópia com '+Object.keys(data.sessions).length+' sessões?'+(kept.includes('diet')?' A cópia não traz a dieta, então a atual é mantida.':'')+' Exporte os dados atuais antes de continuar.'))return;
     flush();
     for(const [path,v] of Object.entries(mem))if(kept.includes(path.slice(prefix.length).split('/')[0]))records[path]=v;
     localStorage.setItem(dbKey,JSON.stringify(records));
