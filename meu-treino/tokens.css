@@ -6,6 +6,8 @@
    ===================================================================== */
 
 :root{
+  --switch-w:46px; --switch-h:28px;   /* chave liga/desliga */
+  --draw-bg:#1f2622;   /* fundo escuro dos desenhos de traço branco, nos dois temas */
   color-scheme:light dark;
 
   /* ---------- Cor: base ---------- */

@@ -46,33 +46,42 @@ function sessionBar(){
 // Só o exercício atual fica aberto; um toque no nome abre ou fecha os outros.
 const openEx=new Map(),exKey=e=>cur.date+'-'+e.id;
 function highlight(){
-  if(!$('next'))return;
+  if(!$('next'))return wake();
   const index=cur.finished?-1:cur.entries.findIndex(e=>e.sets.some(s=>!s.done));
   app.querySelectorAll('.ex').forEach((c,i)=>{const e=cur.entries[i],open=openEx.get(exKey(e))??i===index;
     c.classList.toggle('current',i===index);c.classList.toggle('open',open);c.classList.toggle('complete',e.sets.every(s=>s.done));
     c.querySelector('.toggle').setAttribute('aria-expanded',open)});
   $('next').textContent=index<0?'':('Próximo · '+cur.entries[index].name);
   $('next').hidden=index<0;
-  if(cur.finished)app.querySelectorAll('.ex input,.ex button:not(.toggle),[data-f]').forEach(el=>el.disabled=true);
+  if(cur.finished)app.querySelectorAll('.ex input,.ex button:not(.toggle):not([data-kind]),[data-f]').forEach(el=>el.disabled=true);
   if(cur.startedAt)startClock();
   wake();
 }
 function substitute(e){
-  if(touched(e)){toast('Troque apenas exercícios ainda sem registros.');return}
+  if(touched(e)){toast('Este exercício já tem registros. Use Adicionar exercício.');return}
   const options=Object.values(plan).flatMap(p=>p.items).filter(p=>!cur.entries.some(x=>sameEx(x,p)));
-  dlg.innerHTML=`<form id="swap"><h2>Trocar apenas neste treino</h2>
+  dlg.innerHTML=`<form id="swap"><h2>Trocar exercício</h2>
     <label>Exercício da ficha<select id="choice"><option value="">Outro exercício</option>${options.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></label>
     <label id="custom">Nome da alternativa<input id="altName" maxlength="80" required></label>
     <p class="mute">Uma alternativa digitada mantém as metas e o descanso deste exercício.</p>
+    ${scopeField(inPlan(e))}
     <button class="btn main">Substituir</button><button type="button" class="btn" data-x>Cancelar</button></form>`;
   $('choice').onchange=()=>{$('custom').hidden=$('altName').disabled=$('choice').value!==''};
   $('swap').onsubmit=ev=>{
     ev.preventDefault();
     const p=options[$('choice').value],name=p?.name||$('altName').value.trim();
     if(!name||cur.entries.some(x=>norm(x.name)===norm(name)))return $('altName').setCustomValidity('Escolha um nome diferente.');
-    const original=e.original||e.id;
-    const replacement=p||{name,id:uid(),sets:e.sets.length,reps:e.reps,rest:e.rest,tip:'',alt:false};
-    Object.assign(e,replacement,{original,group:muscle(replacement),sets:Array.from({length:replacement.sets},()=>({kg:'',reps:'',done:false}))});
+    const base=p||{name,sets:e.sets.length,reps:e.reps,rest:e.rest,tip:'',alt:false};
+    if(keeping()){
+      // Exercício diferente ganha identidade própria e começa sem séries feitas.
+      const item={...base,id:uid(),sets:Math.min(12,base.sets)};
+      changePlan(cur.day,L=>L[L.findIndex(x=>x.id===e.id)]=item);
+      delete e.original;delete e.customSets;
+      Object.assign(e,fromPlan(item));
+    }else{
+      const original=e.original||e.id,replacement={img:'',...base,id:p?.id||uid()};
+      Object.assign(e,replacement,{original,group:muscle(replacement),sets:blank(replacement.sets)});
+    }
     openEx.set(exKey(e),true);saveCur();dlg.close();render();
   };
   $('altName').oninput=()=>$('altName').setCustomValidity('');

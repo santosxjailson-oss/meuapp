@@ -11,53 +11,21 @@ const CHECK='<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke=
 /* dados */
 const items=d=>plan[d]?.items||[],key=()=>(date||today())+'-'+day;
 function pickDay(){const t=new Date().getDay();for(let i=0;i<7;i++)if(items((t+i)%7).length)return(t+i)%7;return t}
-function open_(){
-  const k=cur&&!date&&cur.day===day&&real(cur)?cur.date+'-'+day:key(),f=sess[k];
-  cur=f?clone(f):{date:k.slice(0,10),day,entries:[],cardio:'',effort:'',note:'',finished:false};
-  if(cur.finished)return;
-  const old=cur.entries||[],ids=new Set();
-  cur.entries=items(day).map(p=>{ids.add(p.id);const o=old.find(e=>(e.original||e.id)===p.id);if(o?.original)return o;const m={group:muscle(p),id:p.id,name:p.name,reps:p.reps,rest:p.rest,alt:!!p.alt,tip:p.tip||''};
-    return o&&(touched(o)||o.customSets)?{...m,customSets:o.customSets,sets:o.sets}:{...m,sets:Array.from({length:p.sets},()=>({kg:'',reps:'',done:false}))}}).concat(old.filter(e=>!ids.has(e.original||e.id)&&(e.original||touched(e))));
-}
-const saveCur=()=>{const k=cur.date+'-'+cur.day;put('sessions/'+k,cur);sess[k]=clone(cur)};
 const sorted=()=>memo.sorted??=Object.values(sess).filter(real).sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:(b.updatedAt||0)-(a.updatedAt||0));
-function last(e){for(const s of sorted())if(s.date<cur.date){const x=s.entries.find(y=>(sameEx(y,e))&&y.sets.some(z=>z.done));if(x)return{date:s.date,sets:x.sets.filter(z=>z.done)}}}
 const sec=e=>/\d\s*s\b/.test(e.reps||''),top_=e=>{const m=String(e.reps||'').match(/\d+/g);return m?+m[m.length-1]:null};
 
 /* telas */
 const days=(list)=>`<div class="days" role="group" aria-label="Dia da semana">${list.map(d=>`<button data-day="${d}" aria-pressed="${d===day}" aria-label="${D[d]}">${DS[d]}</button>`).join('')}</div>`;
 const shell=(title,right,under,body)=>`<div class="top"><div class="in"><div class="head"><h1>${title}</h1>${right}</div>${under}</div></div><div class="body"><div class="in">${body}</div></div>`;
-const frac=()=>{let a=0,b=0;cur.entries.forEach(e=>e.sets.forEach(s=>{b++;s.done&&a++}));return b?a/b*100:0};
 function render(){
-  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const main=view==='ficha'?'treino':view;
+  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
   if(day==null)day=pickDay();
   app.innerHTML=({inicio,treino,ficha,evolucao,perfil,dieta:dieta.view})[view]();
   if(view==='evolucao')draw();
   if(view==='treino')highlight();else wake();
-}
-function treino(){
-  const on=ORD.filter(d=>items(d).length);
-  if(!on.length&&!real(sess[key()]||{}))return shell('Treino','','',`<div class="card empty"><h2>Sua ficha está vazia</h2><p>Monte os dias de treino para começar a registrar.</p><a class="btn main" href="#ficha">Montar ficha</a></div>`);
-  if(!on.includes(day)&&!sess[key()])day=pickDay();
-  open_();
-  return shell(D[day],`<label>Data<input type="date" id="date" value="${esc(cur.date)}" max="${today()}"></label>`,days(on)+`<div class="prog" role="progressbar" aria-label="Séries feitas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac())}"><i id="prog" style="width:${frac()}%"></i></div>`,
-  `${sessionBar()}<div class="grid">${cur.entries.map(card).join('')}</div>
-  <section class="card end"><h2>Fechamento</h2><div class="two"><label>Cardio (min)<input id="cardio" data-f="cardio" inputmode="numeric" maxlength="3" value="${esc(cur.cardio)}"></label><label>Esforço<select id="effort" data-f="effort"><option value="">Escolher</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${String(cur.effort)===String(n)?'selected':''}>${n}</option>`).join('')}</select></label></div>
-  <label>Observações<textarea id="note" data-f="note" maxlength="1000" placeholder="Desconforto, energia, ajustes">${esc(cur.note)}</textarea></label>
-  <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':'<button class="btn main" data-a="finish">Concluir treino</button>'}</div></section>`);
-}
-function card(e,i){
-  const l=last(e),t=top_(e),up=l&&!sec(e)&&t&&l.sets.some(s=>num(s.kg))&&l.sets.length>=e.sets.length&&l.sets.every(s=>num(s.reps)>=t),pair=e.alt?cur.entries.filter(x=>x.alt&&x!==e).map(x=>x.name):[];
-  return `<article class="card ex" data-e="${i}"><div><h3><button class="toggle" data-a="toggle">${esc(e.name)}</button></h3><p class="mute">${esc(/\/lado/.test(e.reps)?e.reps.replace('/lado','')+(sec(e)?'':' reps')+' por lado':e.reps+(sec(e)?'':' reps'))}, pausa de ${esc(e.rest)} s${pair.length?'. Alternar com '+esc(pair.join(' e ').toLowerCase()):''}</p>${e.tip?`<p class="mute tip">${esc(e.tip)}</p>`:''}</div><div class="exbody">
-  ${l?`<p class="mute">Última vez, ${dm(l.date)}: ${esc(l.sets.map(s=>(num(s.kg)?br(s.kg)+' kg × ':'')+(br(s.reps)||'feita')).join(', '))}</p>`:''}${up?'<p class="hint">Você atingiu o topo da faixa. Aumente a carga.</p>':''}
-  <div><div class="set lab" aria-hidden="true"><span></span><span>kg</span><span>${sec(e)?'segundos':'reps'}</span><span></span></div>${e.sets.map((s,j)=>{const p=l&&(l.sets[j]||l.sets[l.sets.length-1]);
-    return `<div class="set" data-s="${j}"><span class="mute">${j+1}</span><input id="k${i}-${j}" data-v="kg" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="${esc(e.name)}, série ${j+1}, carga em kg" value="${esc(br(s.kg))}" placeholder="${esc(br(p?.kg))}"><input id="r${i}-${j}" data-v="reps" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${esc(e.name)}, série ${j+1}, ${sec(e)?'segundos':'repetições'}" value="${esc(br(s.reps))}" placeholder="${esc(br(p?.reps))}"><button class="ok" data-a="done" aria-pressed="${!!s.done}" aria-label="${esc(e.name)}, série ${j+1} feita">${CHECK}</button></div>`}).join('')}</div>
-  <div class="row"><button class="link" data-a="more">Adicionar série</button><button class="link" data-a="less" ${e.sets.length<2?'disabled':''}>Remover última</button><button class="link" data-a="swap">Trocar exercício</button></div></div></article>`;
-}
-function ficha(){
-  const L=items(day);
-  return shell('Fichas','',days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>↑</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>↓</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}</div>`);
+  if(view==='treino')aiFindImages(cur?.entries||[]);else if(view==='ficha')aiFindImages(items(day));
 }
 const names=()=>{const m=new Map;sorted().forEach(s=>s.entries.forEach(e=>e.sets.some(x=>x.done)&&!m.has(norm(titleOf(e)))&&m.set(norm(titleOf(e)),titleOf(e))));return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt'))};
 function evolucao(){
@@ -109,15 +77,6 @@ $('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){r
 const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK});
 
 /* ações */
-const savePlan=d=>put('plan/'+d,plan[d]);
-function editEx(i){
-  const p=i==null?{name:'',sets:3,reps:'8–12',rest:75,alt:false,tip:''}:items(day)[i],d=day;
-  dlg.innerHTML=`<form method="dialog" id="exf"><h2>${i==null?'Novo exercício':'Editar exercício'}</h2><label>Nome<input id="fn" required maxlength="80" autocomplete="off" value="${esc(p.name)}"></label><div class="two"><label>Séries<input id="fs" type="number" min="1" max="12" required value="${esc(p.sets)}"></label><label>Pausa (s)<input id="fp" type="number" min="0" max="600" required value="${esc(p.rest)}"></label></div><label>Repetições ou tempo<input id="fr" required maxlength="24" value="${esc(p.reps)}" placeholder="8–12 ou 30–45 s"></label><label>Grupo muscular<select id="fg"><option value="">Automático</option>${groups.map(g=>`<option ${p.group===g?"selected":""}>${g}</option>`).join("")}</select></label><label>Orientação<input id="ft" maxlength="160" value="${esc(p.tip)}"></label><label class="chk"><input type="checkbox" id="fa" ${p.alt?'checked':''}>Alternar com outro exercício marcado</label><div class="row"><button class="btn main" type="submit">Salvar</button><button class="btn" type="button" data-x>Cancelar</button>${i==null?'':'<button class="btn red" type="button" id="del">Excluir</button>'}</div></form>`;
-  $('exf').onsubmit=e=>{e.preventDefault();const n=$('fn').value.trim();if(!n)return;const v={id:p.id||uid(),name:n,group:$('fg').value,sets:+$('fs').value,reps:$('fr').value.trim(),rest:+$('fp').value,alt:$('fa').checked,tip:$('ft').value.trim()};
-    const q=clone(plan[d]||{items:[]});const at=p.id?q.items.findIndex(x=>x.id===p.id):-1;at<0?q.items.push(v):q.items[at]=v;plan[d]=q;savePlan(d);dlg.close();render()};
-  const del=$('del');if(del)del.onclick=()=>{const old=clone(plan[d]);plan[d]={...clone(plan[d]),items:items(d).filter(x=>x.id!==p.id)};savePlan(d);dlg.close();render();toast('Exercício excluído',()=>{plan[d]=old;savePlan(d);render()})};
-  dlg.showModal();
-}
 function see(k){
   const s=sess[k];if(!s)return;
   dlg.innerHTML=`<div class="stk"><h2>${D[s.day]}, ${dm(s.date)}</h2><div>${s.entries.filter(e=>e.sets.some(x=>x.done)).map(e=>`<p class="divided"><strong>${esc(e.name)}</strong><br><span class="mute">${esc(e.sets.filter(x=>x.done).map(x=>(num(x.kg)?br(x.kg)+' kg × ':'')+(br(x.reps)||'feita')).join(', '))}</span></p>`).join('')||'<p class="mute">Nenhuma série marcada.</p>'}</div>${s.note?`<p>${esc(s.note)}</p>`:''}<div class="row"><button class="btn main" id="go">Abrir</button><button class="btn" data-x>Fechar</button><button class="btn red" id="del">Excluir</button></div></div>`;
@@ -140,6 +99,10 @@ app.addEventListener('click',ev=>{
   }
   else if(a==='next'){const c=app.querySelector('.current');if(c){openEx.delete(exKey(cur.entries[+c.dataset.e]));highlight();c.scrollIntoView({block:'start'})}}
   else if(a==='swap')substitute(e);
+  else if(a==='adjust')adjust(i);
+  else if(a==='add')addEx();
+  else if(a==='train')train();
+  else if(a==='importplan')importPlan();
   else if(a==='toggle'){const c=b.closest('.ex'),v=!c.classList.contains('open');v===c.classList.contains('current')?openEx.delete(exKey(e)):openEx.set(exKey(e),v);highlight()}
   else if(a==='prevMonth'||a==='nextMonth'){monthOffset+=a==='nextMonth'?1:-1;$('month').innerHTML=calendar()}
   else if(a==='calendar'){

@@ -1,4 +1,4 @@
-// Execute com Node e Playwright a partir da raiz do projeto.
+// Execute com Node e Playwright a partir da pasta meu-treino.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -42,6 +42,10 @@ const path=require('node:path');
   assert.equal(await p.inputValue('#k0-0'),'27,5');
   assert.equal(await p.locator('.set[data-s]').count(),n);
   assert.equal(await p.innerText('[data-e="1"] h3'),'Exercício alternativo');
+  assert.equal(await p.locator('#nav a').count(),5);
+  // Ajuste só de hoje, com o formulário compartilhado.
+  await click('[data-e="0"] [data-a=adjust]');await p.fill('#fp','33');await click('#exf .main');
+  assert.match(await p.innerText('[data-e="0"]'),/pausa de 33 s/);
   await click('[data-a=finish]');
   assert.match(await p.innerText('dialog'),/275 kg/);
   await click('dialog [data-x]');

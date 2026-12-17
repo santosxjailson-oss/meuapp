@@ -110,6 +110,7 @@
 
   <section>
     <h2>Controle segmentado e progresso</h2>
+    <p class="ds-tok">Perfil: <b>input.switch</b> dentro de <b>label.opt</b>, <b>.badge</b> (<b>.on</b>), <b>.field</b>, <b>.btn.wide</b></p>
     <div class="card">
       <div class="days" style="margin-top:0"><button>Seg</button><button aria-pressed="true">Ter</button><button>Qua</button><button>Qui</button><button>Sex</button></div>
       <div class="prog"><i style="width:40%"></i></div>
@@ -209,7 +210,7 @@
 </main>
 <script>
 const css=getComputedStyle(document.documentElement);
-const colors=['--bg','--ink','--mute','--act','--on-act','--soft','--red','--surface','--surface-solid','--fill','--line','--edge','--dialog-bg','--segment-on','--check-line','--check-ink','--scrim','--toast-bg','--toast-ink','--toast-act','--aura-1','--aura-2','--aura-3'];
+const colors=['--bg','--ink','--mute','--act','--on-act','--soft','--red','--surface','--surface-solid','--fill','--line','--edge','--dialog-bg','--segment-on','--check-line','--check-ink','--scrim','--toast-bg','--toast-ink','--toast-act','--aura-1','--aura-2','--aura-3','--draw-bg'];
 document.getElementById('colors').innerHTML=colors.map(t=>`<div class="ds-sw"><i style="background:var(${t})"></i><span class="ds-tok"><b>${t}</b></span></div>`).join('');
 const spaces=[2,4,6,8,10,12,14,16,18,20,22,24,32,40,48];
 document.getElementById('spaces').innerHTML=spaces.map(n=>`<div class="ds-sp"><i style="width:var(--sp-${n})"></i><span class="ds-tok"><b>--sp-${n}</b> ${n}px</span></div>`).join('');

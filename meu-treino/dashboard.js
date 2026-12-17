@@ -71,15 +71,23 @@ function inicio(){
     ${metrics([['Treinos',recent.length],['Volume',fmt(recent.reduce((n,s)=>n+volume(s),0))+' kg'],['Tempo registrado',clock(recent.reduce((n,s)=>n+elapsed(s),0))],['Recordes de carga',records(finished()).filter(r=>r.date>=shifted(-29)).length]])}
   </section>`);
 }
+// Linha de preferência com chave liga/desliga.
+const toggle=(attrs,label,on)=>`<label class="opt"><span>${label}</span><input type="checkbox" class="switch" role="switch" ${attrs} ${on?'checked':''}></label>`;
 function perfil(){
-  return shell('Perfil','','',`<section class="card end"><h2>Preferências</h2>
-    <label>Seu nome<input id="username" maxlength="36" autocomplete="given-name" value="${esc(prefs.name)}"></label>
-    ${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter tela ligada durante o treino']].map(([id,label])=>`<label class="chk"><input type="checkbox" data-pref="${id}" ${prefs[id]?'checked':''}>${label}</label>`).join('')}
-    <p class="mute">Som, vibração e tela ativa dependem do navegador e das permissões do dispositivo.</p></section>
-    <section class="card end"><h2>Dados locais</h2><p>${Object.keys(sess).length} sessões neste navegador em <strong>${esc(location.origin)}</strong>.</p>
-    <p>Use sempre o mesmo endereço e navegador. Antes de limpar os dados, trocar de porta ou mudar de dispositivo, exporte uma cópia da ficha, dos treinos e da dieta.</p>
-    <button class="btn main" data-a="backup">Exportar cópia em JSON</button>
-    <label>Restaurar cópia e substituir dados atuais<input type="file" id="restore" accept=".json,application/json"></label></section>`);
+  const sessions=Object.values(sess).filter(real).length,exercises=Object.values(plan).reduce((n,p)=>n+p.items.length,0),meals=dieta.plan().meals.length;
+  return shell('Perfil','','',`<div class="profile">
+    <section class="card"><h2>Preferências</h2>
+      <label>Seu nome<input id="username" maxlength="36" autocomplete="given-name" placeholder="Como quer ser chamado" value="${esc(prefs.name)}"></label>
+      <div class="opts-list">${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter a tela ligada no treino']].map(([id,label])=>toggle(`data-pref="${id}"`,label,prefs[id])).join('')}</div>
+      <p class="mute">Salvo automaticamente. Depende do navegador e do aparelho.</p></section>
+    ${aiSettings()}
+    <section class="card"><h2>Seus dados</h2>
+      ${metrics([['Treinos',sessions],['Exercícios',exercises],['Refeições',meals]])}
+      <p>Ficam só neste navegador. A cópia é o seu único backup.</p>
+      <button class="btn main wide" data-a="backup">Exportar cópia</button>
+      <label class="btn wide file">Restaurar cópia<input type="file" class="sr" id="restore" accept=".json,application/json"></label>
+      <details class="more"><summary>Antes de trocar de aparelho</summary><p class="mute">Restaurar substitui a ficha, os treinos e a dieta atuais. Os dados pertencem a <strong>${esc(location.origin)}</strong>: exporte antes de limpar o navegador ou mudar de endereço, porta ou dispositivo.</p></details></section>
+  </div>`);
 }
 const cutoff=()=>per==='0'?'':shifted(1-Number(per));
 let monthOffset=0;
