@@ -41,7 +41,7 @@ Testes, a partir de `meu-treino/`: `node tests/flow.cjs` (Playwright e Chrome) o
 | Rota | O que faz |
 |---|---|
 | início (sem rota) | Treino do dia, semana e números dos últimos 30 dias |
-| `#treino` | Aba Treino, modo Treinar. Séries do dia com kg, repetições e conclusão; última marca; adicionar, editar, mover, trocar e remover exercício (só hoje ou também nos próximos); aviso de aumento de carga; descanso; cardio, esforço e observações |
+| `#treino` | Aba Treino, modo Treinar. Séries do dia com kg, repetições e conclusão; última marca; adicionar, editar, mover, trocar e remover exercício (só hoje ou também nos próximos); o exercício avulso é incluído pela busca dos já usados (ajustes para novos recolhidos), com desfazer, e também em dia de descanso ("Treinar avulso"); aviso de aumento de carga; descanso; cardio, esforço e observações |
 | `#ficha` | Aba Treino, modo Minha ficha. Adicionar, editar, reordenar e excluir exercícios nos sete dias, copiar para outro dia e treinar o dia escolhido na data de hoje, com desfazer na exclusão |
 | `#dieta` | Diário (plano do dia, marcar refeição, ajustar, observações, últimos 7 dias) e Plano (metas, refeições, alimentos salvos) |
 | `#evolucao` | Gráfico por exercício, indicadores, calendário, séries por semana (8 semanas) e histórico com ver, abrir e excluir |
@@ -98,6 +98,7 @@ Uma refeição pode ter `options: [{id,name,items}]` e `option` (id da opção a
 10. No formulário de alimento, a prévia de calorias e macros fica sempre visível; os campos ficam em "Editar valores manualmente" e abrem sozinhos quando é preciso preenchê-los (sem resultado na busca ou unidade trocada). Quantidade tem botões − e +, unidade e quantidades comuns são pílulas.
 15. No Plano, escolher uma opção só muda a exibição; o Diário sugere a primeira. Trocar a opção no Diário não altera o Plano.
 16. "Importar dieta" reconhece títulos "REFEIÇÃO n – Nome", "Opção X", uma linha por item e um bloco "Dicas". Itens em texto não entram na soma nem contam como "sem calorias".
+17. Ao incluir um alimento no Diário dá para trocar a refeição; as que faltam no dia aparecem como "+ Nome", só são criadas ao adicionar o alimento e já nascem feitas. Em refeição existente e não marcada, o alimento só conta depois de marcá-la (intencional). O "+" ao lado de um alimento salvo o lança como da última vez e mantém o formulário aberto.
 
 ## Fonte dos alimentos
 
@@ -125,7 +126,7 @@ Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 20
 - No máximo três cards por linha no desktop e dois no celular.
 - Sem ícones decorativos, emojis, contadores ou subtítulos redundantes.
 - Barra de navegação inferior no celular e menu lateral fixo no desktop. Modais centralizados; na Dieta, até 599 px, viram painel inferior (`dialog.sheet`).
-- Na Dieta, a ação principal fica num botão fixo acima da nav: "Registrar alimento" (vai para a próxima refeição não feita) no Diário e "Adicionar refeição" no Plano.
+- Na Dieta, a ação principal fica num botão fixo acima da nav: "Registrar alimento" (abre na refeição de horário mais próximo; sem horários, ou em outro dia, na que corresponde à hora atual) no Diário e "Adicionar refeição" no Plano.
 - Alvos de toque de 44 px, foco visível e respeito a `prefers-reduced-motion`.
 
 ## Limitações conhecidas
