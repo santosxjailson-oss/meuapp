@@ -93,7 +93,7 @@ function finish(){
   restEnd=0;$('rest').hidden=true;render();
   dlg.innerHTML=`<div class="stk"><h2>Treino concluído</h2>
     ${metrics([['Séries',completed(cur).length],['Volume',fmt(volume(cur))+' kg'],['Duração',cur.duration?clock(cur.duration):'—'],['Cardio',esc(cur.cardio||0)+' min']])}
-    <button class="btn main" data-x>Fechar</button><a href="#evolucao" data-x>Ver evolução →</a></div>`;
+    <button class="btn main" data-x>Fechar</button><a class="link" href="#evolucao" data-x>Ver evolução →</a></div>`;
   dlg.showModal();
 }
 function launch(key){

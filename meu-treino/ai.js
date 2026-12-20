@@ -12,7 +12,7 @@ function aiSettings(){
     <p>Monta treino e dieta, organiza importações e busca imagens.</p>
     <label>${c.key?'Trocar a chave da OpenAI (atual termina em '+esc(c.key.slice(-4))+')':'Chave da OpenAI'}<span class="field"><input type="password" id="aikey" autocomplete="off" spellcheck="false" placeholder="sk-…"><button type="button" class="link" data-ai="show" aria-pressed="false">Mostrar</button></span></label>
     <button class="btn main wide" data-ai="save" disabled>Salvar chave</button>
-    ${c.key?'<div class="row"><button class="btn" data-ai="test">Testar conexão</button><button class="btn red" data-ai="forget">Apagar chave</button></div>':'<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Criar uma chave na OpenAI →</a>'}
+    ${c.key?'<div class="row"><button class="btn" data-ai="test">Testar conexão</button><button class="btn red" data-ai="forget">Apagar chave</button></div>':'<a class="link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Criar uma chave na OpenAI →</a>'}
     <p class="mute" id="aistatus" role="status"></p>
     <div class="opts-list">${toggle('id="aiauto"','Aplicar sugestões sem revisar',c.auto)}</div>
     <details class="more"><summary>Privacidade e custos</summary><p class="mute">A chave fica só neste navegador e não entra na cópia dos dados. Use uma chave exclusiva, com limite de gastos. Ao usar a IA, seu pedido e a ficha ou a dieta vão para a OpenAI, que cobra pelo uso. Com a chave salva, exercícios sem imagem têm uma buscada automaticamente, no Free Exercise DB e no Wikimedia Commons.</p></details></section>`;

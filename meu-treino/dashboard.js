@@ -67,7 +67,7 @@ function inicio(){
     ${weekStrip()}<progress max="${target||1}" value="${progress}" aria-label="Treinos da semana"></progress>
   </section>
   ${dieta.home()}
-  <section class="sec"><div class="head"><h2>Últimos 30 dias</h2><a href="#evolucao">Ver evolução →</a></div>
+  <section class="sec"><div class="head"><h2>Últimos 30 dias</h2><a class="link" href="#evolucao">Ver evolução →</a></div>
     ${metrics([['Treinos',recent.length],['Volume',fmt(recent.reduce((n,s)=>n+volume(s),0))+' kg'],['Tempo registrado',clock(recent.reduce((n,s)=>n+elapsed(s),0))],['Recordes de carga',records(finished()).filter(r=>r.date>=shifted(-29)).length]])}
   </section>`);
 }

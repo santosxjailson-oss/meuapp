@@ -37,7 +37,9 @@ button:disabled{opacity:.45;cursor:default}
 .btn.main{background:var(--act);color:var(--on-act)}
 .btn.main,.hero .btn,.hero a{box-shadow:var(--shadow-action)}
 .btn.red{color:var(--red);background:none}
-.link{min-height:var(--touch);padding:var(--sp-8) var(--sp-2);color:var(--act);font-weight:var(--fw-semibold);font-size:var(--fs-small)}
+.link{min-height:var(--touch);min-width:var(--touch);padding:var(--sp-8) var(--sp-2);color:var(--act);font-weight:var(--fw-semibold);font-size:var(--fs-small)}
+
+a.link{display:inline-flex;align-items:center}
 
 /* Campos */
 input,select,textarea{width:100%;min-height:var(--touch);border:1px solid transparent;border-radius:var(--radius-input);background:var(--fill);padding:9px var(--sp-12)}
@@ -168,7 +170,7 @@ details>summary{padding:var(--sp-12) 0;cursor:pointer;color:var(--act);font-weig
 .res{display:flex;gap:var(--sp-8);align-items:center}
 .res>[data-r]{flex:1;display:flex;gap:var(--sp-6);justify-content:space-between;align-items:center;text-align:left}
 .res .plus{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);background:var(--soft);color:var(--act);font-size:var(--fs-h1);line-height:1}
-.mv{width:36px;height:var(--touch);border-radius:var(--radius-md);color:var(--mute)}
+.mv{width:var(--touch);height:var(--touch);border-radius:var(--radius-md);color:var(--mute)}
 
 /* Diálogo */
 dialog{border:1px solid var(--edge);border-radius:var(--radius-card);padding:var(--sp-24);width:min(var(--dialog-w),calc(100vw - 32px));max-height:88vh;background:var(--dialog-bg);color:var(--ink);margin:auto;overflow:auto}
@@ -215,6 +217,9 @@ dialog .metrics div{padding:var(--sp-12)}
 .strip div{display:grid;justify-items:center;gap:var(--sp-6)}
 .strip b,.calendar button,.calendar span{display:grid;place-items:center;height:36px;width:min(100%,36px);border-radius:var(--radius-round);margin:auto;font-size:var(--fs-small)}
 .strip b{font-weight:var(--fw-semibold)}
+/* o círculo do dia tem 36 px; a área de toque se estende até 44 px */
+.calendar button{position:relative}
+.calendar button::after{content:"";position:absolute;inset:calc(-1 * var(--sp-4))}
 .strip .now b{background:var(--fill);outline:1.5px solid var(--ink)}
 .trained b,.strip .now.trained b,.calendar button{background:var(--act);color:var(--on-act)}
 .strip i{width:5px;height:5px;border-radius:var(--radius-round)}
@@ -228,7 +233,7 @@ dialog .metrics div{padding:var(--sp-12)}
 .ex{padding:var(--sp-14) var(--sp-20)}
 .ex .head{flex-wrap:nowrap}
 .ex .head>div{flex:1}
-.ex h3 .toggle{display:flex;width:100%;min-height:36px;align-items:center;justify-content:space-between;gap:var(--sp-12);text-align:left;font-weight:inherit}
+.ex h3 .toggle{display:flex;width:100%;min-height:var(--touch);align-items:center;justify-content:space-between;gap:var(--sp-12);text-align:left;font-weight:inherit}
 .ex h3 .toggle::after{content:"";flex:none;width:7px;height:7px;margin-right:var(--sp-4);border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ex.open h3 .toggle::after{transform:rotate(-135deg)}
 .ex.complete h3 .toggle::before{content:"✓";order:1;margin-left:auto;color:var(--act);font-weight:var(--fw-bold)}
@@ -320,7 +325,7 @@ body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))
 .stepper button{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);background:var(--fill);font-size:var(--fs-h2);font-weight:var(--fw-semibold)}
 .stepper input{width:88px;text-align:center;font-size:var(--fs-input-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
 .units{display:flex;gap:var(--sp-6);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-24));padding:0 var(--sp-24)}
-.units button{flex:none;min-height:36px;padding:0 var(--sp-14);border-radius:var(--radius-pill);background:var(--fill);font-size:var(--fs-small);font-weight:var(--fw-medium)}
+.units button{flex:none;min-height:var(--touch);min-width:var(--touch);padding:0 var(--sp-14);border-radius:var(--radius-pill);background:var(--fill);font-size:var(--fs-small);font-weight:var(--fw-medium)}
 .units button[aria-pressed=true]{background:var(--act);color:var(--on-act)}
 .units.quick button{background:none;border:1px solid var(--line);color:var(--act)}
 .preview{display:grid;gap:var(--sp-2);padding:var(--sp-12) var(--sp-14);border-radius:var(--radius-input);background:var(--soft);font-size:var(--fs-small);font-variant-numeric:tabular-nums}
