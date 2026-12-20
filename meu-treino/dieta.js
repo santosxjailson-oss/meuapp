@@ -500,10 +500,12 @@ window.criarDieta = (api) => {
       else if (b.dataset.q) { $('dq').value = br(+b.dataset.q); scale(); }
       else if (b.dataset.s) { const step = measure(unit) ? 1 : 10, q = val($('dq').value) || 0, n = r1(q + b.dataset.s * step); if (n > 0) { $('dq').value = br(n); scale(); } }
     });
+    // grava pelo id: quem substitui um item em texto não pode duplicá-lo
+    const upsert = (x) => (m) => { const i = m.items.findIndex((y) => y.id === x.id); i < 0 ? m.items.push(x) : (m.items[i] = x); };
     // um toque: lança o alimento salvo como da última vez e mantém o formulário aberto
     const put1 = ({ name, qty, unit, w, kcal, p, c, g }) => {
       const x = { id: replaces || uid(), name, qty, unit, kcal, p, c, g, ...(w ? { w } : {}) };
-      keep(x, true); dlg.close(); apply((m) => m.items.push(x));
+      keep(x, true); dlg.close(); apply(upsert(x));
       foodForm(mealId, null, `${name} adicionado${draft ? '' : ' em ' + meal.name}.`);
     };
     $('dres').onclick = (e) => {
@@ -520,9 +522,8 @@ window.criarDieta = (api) => {
       if (v.kcal === '') v.kcal = est(v);
       const x = { id: it?.id || replaces || uid(), name, qty, unit, ...v, ...(wval() > 0 ? { w: wval() } : {}) };
       keep(x, !it); dlg.close();
-      const upsert = (m) => { const i = m.items.findIndex((y) => y.id === x.id); i < 0 ? m.items.push(x) : (m.items[i] = x); };
       const again = e.submitter?.value === 'more';
-      if (draft && again) upsert(draft); else apply(upsert);
+      if (draft && again) upsert(x)(draft); else apply(upsert(x));
       if (again) foodForm(mealId, null, name + ' adicionado.');
       else if (targets.length) toast(`${name} adicionado em ${meal.name}`);
     };
