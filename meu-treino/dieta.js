@@ -182,7 +182,7 @@ window.criarDieta = (api) => {
   const openKey = (id) => (tab === 'plano' ? 'plano-' + id : mealKey(id)); // aberta ou fechada à mão, separado por aba
   const card = (m, next) => {
     const t = sum([m]), day = tab === 'dia', cur = day && m.id === next, open = opened.get(openKey(m.id)) ?? cur;
-    const meta = [m.items.some((x) => !x.text) && show(t.kcal, 'kcal') + ' kcal', m.items.some((x) => !x.text) && show(t.p, 'p') + ' g de proteína', !day && (m.days?.length ? repeats(m.days) : 'Todos os dias')].filter(Boolean).join(' · ') || (m.items.length ? '' : 'Sem alimentos');
+    const meta = [day && m.done && m.options && 'Opção ' + esc(m.options.find((o) => o.id === m.option)?.name), m.items.some((x) => !x.text) && show(t.kcal, 'kcal') + ' kcal', m.items.some((x) => !x.text) && show(t.p, 'p') + ' g de proteína', !day && (m.days?.length ? repeats(m.days) : 'Todos os dias')].filter(Boolean).join(' · ') || (m.items.length ? '' : 'Sem alimentos');
     const again = day && eaten().some((x) => match(log.meals, x)?.id === m.id && differs(x));
     return `<li class="${day && m.done ? 'done' : cur || (!day && open) ? 'now' : ''}"><article class="card ex meal${open ? ' open' : ''}${cur ? ' current' : ''}" data-m="${esc(m.id)}"><div class="head"><div><h3><button class="toggle" data-a="toggle" aria-expanded="${open}"><span>${esc(m.name)}${m.time ? ` <small>${esc(m.time)}</small>` : ''}</span></button></h3><p class="mute">${meta}</p></div>
       <button class="more" data-a="menu" aria-label="Mais ações de ${esc(m.name)}">${MORE}</button>${day && m.items.length ? `<button class="ok" data-a="done" aria-pressed="${!!m.done}" aria-label="${esc(m.name)} feita">${check}</button>` : ''}</div>
@@ -425,11 +425,11 @@ window.criarDieta = (api) => {
       const opt = meal?.options?.find((o) => o.id === meal.option);
       return [meal && esc(meal.name), meal?.time && esc(meal.time), opt && 'Opção ' + esc(opt.name)].filter(Boolean).join(' · ');
     };
-    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2><p class="mute" id="dsub">${subtitle()}</p></div><button type="button" class="x" ${draft ? 'id="dback" aria-label="Voltar">‹' : 'data-x aria-label="Fechar">×'}</button></div>
-      ${targets.length ? `<div class="units" role="group" aria-label="Refeição" id="dmeal">${targets.map((x) => `<button type="button" data-meal="${esc(x.id)}" aria-pressed="${x.id === mealId}">${pending.includes(x) ? '+ ' : ''}${esc(x.name)}</button>`).join('')}</div>` : ''}
-      <label>Alimento<input id="dn" type="search" required maxlength="100" autocomplete="off" placeholder="Busque ou digite um novo" value="${esc(it?.name)}"></label><p class="mute" id="drec" hidden>Usados com frequência</p><div class="list results" id="dres"></div>
-      <div id="dform"><div class="qty"><label for="dq">Quantidade</label><div class="stepper"><button type="button" data-s="-1" aria-label="Diminuir">−</button><input id="dq" inputmode="decimal" maxlength="8" autocomplete="off" required value="${esc(br(it?.qty ?? 100))}"><button type="button" data-s="1" aria-label="Aumentar">+</button><span class="mute" id="dqt"></span></div></div>
-      <div class="units" role="group" aria-label="Unidade" id="du"></div>
+    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2><p class="mute" id="dsub"></p></div><button type="button" class="x" ${draft ? 'id="dback" aria-label="Voltar">‹' : 'data-x aria-label="Fechar">×'}</button></div>
+      ${targets.length ? `<label id="dpick">Refeição<select id="dmeal">${targets.map((x) => `<option value="${esc(x.id)}"${x.id === mealId ? ' selected' : ''}>${esc(x.name)}${pending.includes(x) ? ' (nova)' : ''}</option>`).join('')}</select></label>` : ''}
+      <label id="dnl">Alimento<input id="dn" type="search" required maxlength="100" autocomplete="off" placeholder="Busque ou digite um novo" value="${esc(it?.name)}"></label><p class="mute" id="drec" hidden>Usados com frequência</p><div class="list results" id="dres" role="group" aria-label="Resultados da busca"></div>
+      <p class="chosen" id="dhead" hidden><strong id="dchosen"></strong><button type="button" class="link" id="dchg">Trocar alimento</button></p>
+      <div id="dform"><div class="qty"><label for="dq">Quantidade</label><div class="stepper"><button type="button" data-s="-1" aria-label="Diminuir">−</button><input id="dq" inputmode="decimal" maxlength="8" autocomplete="off" required value="${esc(br(it?.qty ?? 100))}"><button type="button" data-s="1" aria-label="Aumentar">+</button><select id="du" aria-label="Unidade"></select></div><span class="mute" id="dqt"></span></div>
       <div id="dwbox" hidden><label>Gramas na medida<input id="dw" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(br(it?.w ?? ''))}"></label></div>
       <div class="units quick" role="group" aria-label="Quantidades comuns" id="dquick"></div>
       <div class="preview" id="dpv" role="status"></div>
@@ -438,20 +438,25 @@ window.criarDieta = (api) => {
       ${saved ? `<p class="mute" id="dsaved" role="status">${esc(saved)}</p>` : ''}
       <div class="sheetfoot"><button class="btn main" type="submit">${it ? 'Salvar' : 'Adicionar'}</button>${it ? '<button class="btn red" type="button" id="ddel">Excluir</button>' : '<button class="btn" type="submit" value="more">Adicionar e continuar</button>'}</div></form>`;
     const f = $('df'), el = (k) => $('dv-' + k), vals = () => Object.fromEntries(K.map(([k]) => [k, val(el(k).value)]));
-    const reveal = () => { const empty = !$('dn').value.trim(); $('dform').hidden = empty; f.querySelector('.sheetfoot').hidden = empty; };
+    let chosen = !!it; // etapa 1: escolher o alimento; etapa 2: quantidade e unidade
+    const reveal = () => { // tela 1: refeição e alimento; tela 2: quantidade e valores
+      const two = chosen && !!$('dn').value.trim(), solo = two && !it;
+      $('dform').hidden = !two; f.querySelector('.sheetfoot').hidden = !two; $('dnl').hidden = solo; $('dhead').hidden = !solo; $('dchosen').textContent = $('dn').value.trim();
+      if ($('dpick')) $('dpick').hidden = two; $('dsub').innerHTML = it ? subtitle() : two ? '2. Quantidade · ' + subtitle() : draft ? '1. Escolha o alimento' : '1. Escolha a refeição e o alimento';
+    };
     const hint = (t) => ($('dhint').textContent = t), more = () => ($('dmore').open = true);
     const wbox = () => { $('dwbox').hidden = !measure(unit); $('dw').parentElement.firstChild.textContent = 'Gramas em 1 ' + unit; };
     const wval = () => (measure(unit) ? val($('dw').value) || 0 : 0);
     const plural = (q, u) => (q > 1 ? PLURAL[u] || u : u);
     const chips = () => {
       if (!U.includes(unit)) U.unshift(unit);
-      $('du').innerHTML = U.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="${u === unit}">${esc(u)}</button>`).join('');
+      $('du').innerHTML = U.map((u) => `<option value="${esc(u)}"${u === unit ? ' selected' : ''}>${esc(u)}</option>`).join('');
       $('dquick').innerHTML = (measure(unit) ? [1, 2, 3, 4] : [50, 100, 150, 200]).map((n) => `<button type="button" data-q="${n}">${n} ${esc(measure(unit) ? plural(n, unit) : unit)}</button>`).join('');
     };
     // prévia sempre visível: valores do item e como fica a refeição
     const preview = () => {
       const v = vals(), k = v.kcal === '' ? est(v) : v.kcal, q = val($('dq').value), g = grams({ qty: q, unit, w: wval() });
-      $('dqt').textContent = plural(q, unit) + (measure(unit) && g ? ` · ≈ ${br(r1(g))} g` : '');
+      $('dqt').textContent = measure(unit) && g ? `${br(q)} ${plural(q, unit)} ≈ ${br(r1(g))} g` : '';
       if (k === '') { $('dpv').innerHTML = '<span class="mute">Escolha um alimento da lista ou preencha os valores.</span>'; return; }
       const rest = meal ? sum([{ items: meal.items.filter((y) => y.id !== (it?.id || replaces)) }]).kcal : 0;
       $('dpv').innerHTML = `<strong>${show(k, 'kcal')} kcal</strong><span>${K.slice(1).map(([kk, n]) => `${n.charAt(0)} ${v[kk] === '' ? '–' : show(v[kk], kk)} g`).join(' · ')}</span>${meal ? `<span class="mute">${esc(meal.name || 'A refeição pronta')} passa a ter ${show(rest + k, 'kcal')} kcal</span>` : ''}`;
@@ -459,10 +464,10 @@ window.criarDieta = (api) => {
     const guess = () => { const v = vals(), e = est(v); el('kcal').placeholder = e === '' ? '' : e; preview(); };
     const list = async () => {
       const q = $('dn').value, typed = !!q.trim(), T = typed ? await table() : []; if (!f.isConnected || q !== $('dn').value) return;
-      reveal(); if (!T) hint('A tabela de alimentos não carregou. Preencha os valores do rótulo.');
+      if (!T) hint('A tabela de alimentos não carregou. Preencha os valores do rótulo.');
       const words = norm(q).split(/\s+/).filter(Boolean);
       const ready = it || draft ? [] : comboList().filter(([, c]) => words.every((w) => norm(c.name).includes(w))).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0)).slice(0, 6).map(([combo, c]) => ({ ...c, combo }));
-      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) more(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">+</button>` : ''}</div>`).join('');
+      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) { chosen = true; more(); } reveal(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">+</button>` : ''}</div>`).join('') + (typed && found.length && !it && !draft ? `<button type="button" data-new><span class="t">Usar “${esc(q.trim())}” como novo alimento</span></button>` : '');
     };
     // proporção entre o que está no formulário e a referência; por peso quando os dois lados têm gramas
     const factor = (q) => { const now = grams({ qty: q, unit, w: wval() }), ref = grams(base); return now && ref ? now / ref : unit === base.unit && !base.w ? q / base.qty : 0; };
@@ -483,21 +488,19 @@ window.criarDieta = (api) => {
     clean(f);
     f.addEventListener('input', (e) => {
       const id = e.target.id;
-      if (id === 'dn') { if (!it || e.target.value.trim()) list(); }
+      if (id === 'dn') { chosen = !!it; if (!it || e.target.value.trim()) list(); }
       else if (id === 'dq') scale();
       else if (id === 'dw') { if (base) { scale(); if (factor(val($('dq').value))) hint('Peso aproximado. Ajuste se a sua medida for diferente.'); } else preview(); }
       else if (id.startsWith('dv-')) { base = { ...vals(), qty: val($('dq').value), unit, w: wval() }; guess(); }
     });
+    f.addEventListener('change', (e) => {
+      if (e.target.id === 'dmeal') { mealId = e.target.value; meal = find(); opened.set(openKey(mealId), true); reveal(); preview(); return; }
+      if (e.target.id === 'du' && e.target.value !== unit) switchUnit(e.target.value); });
     f.addEventListener('click', (e) => {
       const b = e.target.closest('button[type=button]'); if (!b) return;
-      if (b.dataset.meal) {
-        mealId = b.dataset.meal; meal = find(); opened.set(openKey(mealId), true);
-        f.querySelectorAll('[data-meal]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-        $('dsub').innerHTML = subtitle(); preview(); return;
-      }
+      if (b.id === 'dchg') { chosen = false; base = null; reveal(); list(); $('dn').focus(); return; }
       if (b.dataset.add) return put1(found[b.dataset.add]);
-      if (b.dataset.u) { if (b.dataset.u !== unit) switchUnit(b.dataset.u); f.querySelector(`[data-u="${CSS.escape(unit)}"]`)?.focus(); }
-      else if (b.dataset.q) { $('dq').value = br(+b.dataset.q); scale(); }
+      if (b.dataset.q) { $('dq').value = br(+b.dataset.q); scale(); }
       else if (b.dataset.s) { const step = measure(unit) ? 1 : 10, q = val($('dq').value) || 0, n = r1(q + b.dataset.s * step); if (n > 0) { $('dq').value = br(n); scale(); } }
     });
     // grava pelo id: quem substitui um item em texto não pode duplicá-lo
@@ -509,9 +512,10 @@ window.criarDieta = (api) => {
       foodForm(mealId, null, `${name} adicionado${draft ? '' : ' em ' + meal.name}.`);
     };
     $('dres').onclick = (e) => {
+      if (e.target.closest('[data-new]')) { chosen = true; base = null; $('dres').innerHTML = ''; $('drec').hidden = true; reveal(); more(); hint('Informe os valores do alimento.'); $('dq').focus(); return; }
       const x = found[e.target.closest('[data-r]')?.dataset.r]; if (!x) return;
       if (x.combo) { dlg.close(); return addCombo(mealId, x.combo, replaces); }
-      base = x; $('dn').value = x.name; reveal(); $('dres').innerHTML = ''; $('drec').hidden = true; $('dmore').open = x.kcal === '';
+      base = x; chosen = true; $('dn').value = x.name; reveal(); $('dres').innerHTML = ''; $('drec').hidden = true; $('dmore').open = x.kcal === '';
       unit = x.unit; chips(); $('dw').value = br(x.w ?? ''); wbox(); $('dq').value = br(x.qty); scale();
       const m = Object.keys(suggestion(x.name));
       hint(x.unit === 'g' && m.length ? `Ajuste a quantidade. Também dá para medir em ${m.join(' ou ')}.` : 'Ajuste a quantidade: os valores acompanham.'); $('dq').focus(); $('dq').select();
@@ -530,7 +534,6 @@ window.criarDieta = (api) => {
     if (it) $('ddel').onclick = () => { const done = draft ? null : undoable('Alimento excluído'); dlg.close(); apply((m) => (m.items = m.items.filter((y) => y.id !== it.id))); done?.(); };
     if (draft) $('dback').onclick = () => comboForm(draft);
     chips(); wbox(); guess(); reveal(); sheet();
-    const on = f.querySelector('[data-meal][aria-pressed=true]'); if (on) $('dmeal').scrollLeft = on.offsetLeft - $('dmeal').offsetLeft - 24;
     if (!it) list();
   }
   function keep({ id, ...x }, added) { // lembra o alimento, a última quantidade e quantas vezes foi usado
@@ -546,7 +549,7 @@ window.criarDieta = (api) => {
     if (b.dataset.opt) {
       const id = b.closest('[data-m]').dataset.m, o = b.dataset.opt;
       if (tab === 'plano') { viewing.set(id, o); render(); }
-      else { opened.set(mealKey(id), true); change(id, (m) => { sync(m); use(m, o); }); }
+      else { opened.set(mealKey(id), true); change(id, (m) => { const same = m.done && m.option === o; sync(m); use(m, o); m.done = !same; }); } // no Diário, tocar na opção é dizer que escolheu aquela; tocar de novo desmarca
       document.querySelector(`[data-opt="${CSS.escape(o)}"]`)?.focus(); return;
     }
     if (b.dataset.wd) { planDay = +b.dataset.wd; render(); document.querySelector(`[data-wd="${planDay}"]`)?.focus(); return; }

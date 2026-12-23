@@ -31,7 +31,7 @@ const assert=require('node:assert/strict');
   await click('#df [type=submit]');
 
   // alimento próprio: calorias estimadas; texto não vira HTML
-  await click('[data-a=add]');await p.fill('#dn','Whey <b>X</b>');await click('[data-u=dose]');await p.fill('#dq','1');
+  await click('[data-a=add]');await p.fill('#dn','Whey <b>X</b>');await p.selectOption('#du','dose');await p.fill('#dq','1');
   for(const [k,v] of Object.entries({p:'24',c:'3',g:'2'}))await p.fill('#dv-'+k,v);
   await click('#df [type=submit]');
   assert.match(await p.innerText('.ex'),/Whey <b>X<\/b>/);
@@ -75,7 +75,7 @@ const assert=require('node:assert/strict');
   await p.goto(p.url().replace(/#.*$/,'#dieta'));await click('[data-tab=plano]');
   const n=await p.locator('.ex').count();await click('[data-a=menu]');await click('dialog [data-a=asksplit]');await click('dialog [data-a=split]');assert.equal(await p.locator('.ex').count(),n);
   await click('[data-a=toggle]');await click('[data-a=add]');await p.fill('#dn','arroz tipo 1 cozido');await click('[data-r]');
-  await click('[data-u=colher]');assert.equal(await p.inputValue('#dw'),'25');assert.equal(await p.inputValue('#dv-kcal'),'32');
+  await p.selectOption('#du','colher');assert.equal(await p.inputValue('#dw'),'25');assert.equal(await p.inputValue('#dv-kcal'),'32');
   await p.fill('#dq','2');assert.equal(await p.inputValue('#dv-kcal'),'64');
   await p.fill('#dw','30');assert.equal(await p.inputValue('#dv-kcal'),'77');await click('#df .btn.main');
   assert.match(await p.innerText('.ex'),/2 colheres \(60 g\)/);

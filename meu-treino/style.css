@@ -328,6 +328,8 @@ body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))
 .units button{flex:none;min-height:var(--touch);min-width:var(--touch);padding:0 var(--sp-14);border-radius:var(--radius-pill);background:var(--fill);font-size:var(--fs-small);font-weight:var(--fw-medium)}
 .units button[aria-pressed=true]{background:var(--act);color:var(--on-act)}
 .units.quick button{background:none;border:1px solid var(--line);color:var(--act)}
+.chosen{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-12)}
+.chosen[hidden],#dpick[hidden],#dnl[hidden]{display:none}
 .preview{display:grid;gap:var(--sp-2);padding:var(--sp-12) var(--sp-14);border-radius:var(--radius-input);background:var(--soft);font-size:var(--fs-small);font-variant-numeric:tabular-nums}
 .preview strong{font-size:var(--fs-h3)}
 .sheetfoot{position:sticky;bottom:calc(-1 * var(--sp-24));margin:0 calc(-1 * var(--sp-24)) calc(-1 * var(--sp-24));padding:var(--sp-12) var(--sp-24) calc(var(--sp-16) + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;gap:var(--sp-8);background:var(--dialog-bg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-top:1px solid var(--line)}
@@ -370,3 +372,5 @@ body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))
 }
 @keyframes sheet-in{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.stepper select{flex:1;min-width:0}
