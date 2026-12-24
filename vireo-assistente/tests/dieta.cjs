@@ -71,7 +71,7 @@ const assert=require('node:assert/strict');
   await click('[data-a=nextday]');assert.equal(await p.locator('[data-a=nextday]').isDisabled(),true);
   await click('[data-a=copyday]');assert.equal(await p.locator('.ex').count(),1);assert.equal(await total(),'0');
   assert.match(await p.innerText('#dleft'),/Restam 2\.000 kcal/);
-  await click('a[href="#inicio"]');assert.match(await p.innerText('#dhome'),/Próxima refeição: Almoço/);assert.match(await p.innerText('#shome'),/nesta semana/);
+  await click('a[href="#inicio"]');assert.match(await p.innerText('#app'),/Almoço/);assert.match(await p.innerText('#dhome'),/Restam 2\.000 kcal/);assert.match(await p.innerText('#app'),/Estudar /);
   // plano por dia da semana e medidas caseiras
   await p.goto(p.url().replace(/#.*$/,'#dieta'));await click('[data-tab=plano]');
   const n=await p.locator('.ex').count();await click('[data-a=menu]');await click('dialog [data-a=asksplit]');await click('dialog [data-a=split]');assert.equal(await p.locator('.ex').count(),n);

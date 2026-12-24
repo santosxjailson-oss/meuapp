@@ -240,16 +240,17 @@ window.criarDieta = (api) => {
       ${fab('quick', '+ Registrar alimento')}`);
   }
 
-  /* resumo de hoje para a tela Início; abrir a Dieta a partir dele mostra o diário de hoje */
-  function home() {
+  /* dados de hoje para a tela Início; abrir a Dieta a partir dele mostra o diário de hoje */
+  function agenda() {
     tab = 'dia'; date = null;
     const goal = plan().goal || {}, M = build(today()).meals.filter((m) => !m.skip), g = +goal.kcal || 0;
-    if (!M.length && !g) return '';
-    const t = sum(M.filter((m) => m.done)), next = M.find((m) => !m.done);
-    return `<section class="card end" id="dhome"><div class="head"><h2>Dieta</h2><a href="#dieta">Abrir diário →</a></div>
-      <p><strong>${show(t.kcal, 'kcal')} kcal</strong>${g ? ` de ${show(g, 'kcal')}. ${left(t, goal)}.` : ' consumidas.'}</p>${g ? `<progress max="${g}" value="${Math.min(g, t.kcal)}" aria-label="Calorias de hoje"></progress>` : ''}
-      ${missing(t.miss, t.text)}${next ? `<p class="mute">Próxima refeição: ${esc(next.name)}${next.time ? ', ' + esc(next.time) : ''}</p>` : ''}</section>`;
+    if (!M.length && !g) return null;
+    const t = sum(M.filter((m) => m.done)), meals = M.filter((m) => !m.done);
+    const line = `<p class="mute">${show(t.kcal, 'kcal')} kcal${g ? ` de ${show(g, 'kcal')}. ${left(t, goal)}.` : ' consumidas.'}</p>${missing(t.miss, t.text)}`;
+    return { meals, line };
   }
+  const openPlan = () => { tab = 'plano'; };
+  const openMeal = (id) => { tab = 'dia'; date = null; opened.set(today() + '-' + id, true); };
 
   /* formulários: painel inferior no celular, centralizado no desktop */
   dlg.addEventListener('close', () => { if (!dlg.open) dlg.classList.remove('sheet'); });
@@ -591,5 +592,5 @@ window.criarDieta = (api) => {
   const changeEv = (t) => { if (t.id === 'ddate' && t.value && t.value <= today()) { date = t.value === today() ? null : t.value; render(); } };
   // usado pela IA: troca as refeições do plano e devolve como desfazer
   const replaceMeals = (meals) => { const old = clone(plan()); viewing.clear(); savePlan({ ...clone(old), meals }); return () => savePlan(old); };
-  return { stores, plan, replaceMeals, units: UNITS, view, home, click, input, change: changeEv };
+  return { stores, plan, replaceMeals, units: UNITS, view, agenda, openPlan, openMeal, click, input, change: changeEv };
 };

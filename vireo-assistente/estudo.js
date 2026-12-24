@@ -215,12 +215,10 @@ const weekLogs=()=>{
   const monday=new Date();monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
   return logs().filter(l=>l.date>=iso(monday));
 };
-/* resumo para a tela Início */
-export function studyCard(){
-  const next=nextBlock(),review=due().length,secs=weekLogs().reduce((n,l)=>n+l.secs,0);
-  return`<section class="card end" id="shome"><div class="head"><h2>Estudo</h2><a href="#estudo">Abrir estudo →</a></div>
-    <p>${next?`<strong>${esc(next.subject.name)}</strong> · ${esc(next.topic.name)}`:'Plano sem tópicos.'}</p>
-    <p class="mute">${review?review+(review>1?' questões':' questão')+' para revisar hoje · ':''}${minutes(secs)} nesta semana</p></section>`;
+/* dados de hoje para a tela Início; o bloco sai da lista depois de um concluído no dia */
+export function studyToday(){
+  const next=nextBlock(),done=logs().some(l=>l.date===today()&&l.topic&&l.done);
+  return{review:due().length,next:next&&!done?{subject:next.subject.name,topic:next.topic.name}:null};
 }
 function home(){
   const next=nextBlock(),review=due(),Q=questions(),plan=studyPlan();

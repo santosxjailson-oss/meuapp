@@ -1,5 +1,5 @@
 import './storage.js'; // ordem de execução: não remova
-import { CHECK, D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today, fold } from './app.js';
+import { D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today, fold } from './app.js';
 import { memo, prefs } from './storage.js';
 import { aiSettings } from './ai.js';
 import { account, accountCard } from './cloud.js';
@@ -44,38 +44,52 @@ function records(sessions){
 }
 export const metrics=rows=>`<div class="metrics">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;
 const currentWeek=()=>finished().filter(s=>s.date>=monday()&&s.date<=today());
-function weekStrip(){
-  const S=currentWeek();
-  return `<div class="strip">${ORD.map((d,i)=>{
-    const dt=shifted(i,toD(monday())),done=S.some(s=>s.date===dt);
-    return `<div class="${dt===today()?'now':''} ${done?'trained':''}"><small>${DS[d]}</small><b>${done?CHECK:+dt.slice(8)}</b><i class="${items(d).length?'planned':''}"></i></div>`;
-  }).join('')}</div>`;
-}
-export function inicio(study=''){
-  const now=new Date(),d=pickDay(),restDay=!items(now.getDay()).length;
+// Itens de hoje na ordem de prioridade; o primeiro vira o cartão "Agora".
+function agenda(study,diet){
+  const d=pickDay(),restDay=!items(new Date().getDay()).length;
   const active=sorted().find(s=>s.startedAt&&!s.finished)||sorted().find(s=>s.date===today()&&s.duration&&!s.finished);
-  const s=active||sess[today()+'-'+d],dayId=s?.day??d;
-  const entries=s?.entries||items(dayId),count=entries.reduce((n,e)=>n+(Array.isArray(e.sets)?e.sets.length:e.sets),0);
-  const recent=finished().filter(s=>s.date>=shifted(-29));
+  const s=active||sess[today()+'-'+d],dayId=s?.day??d,entries=s?.entries||items(dayId);
+  const n=(q,one)=>q+' '+one+(q===1?'':'s');
+  const workout=[...new Set(entries.map(muscle))];
+  const about=(workout.length>3?'Corpo inteiro':workout.join(' · '))+' · '+n(entries.length,'exercício');
+  const launch=label=>({label,attrs:`data-a="launch" data-k="${esc(s?s.date+'-'+dayId:today()+'-'+d)}"`});
+  const now=new Date(),minutes=now.getHours()*60+now.getMinutes();
+  const meals=(diet?.meals||[]).map(m=>{
+    const [h,min]=(m.time||'').split(':').map(Number);
+    return {title:m.name,when:m.time||'',detail:m.time?m.time+' · do seu plano':'Refeição do dia',meal:true,at:m.time?h*60+min:null,attrs:`data-a="dietmeal" data-id="${esc(m.id)}"`,label:'Registrar'};
+  });
+  // refeição "da hora": de 2 h atrás até 1 h à frente
+  const due=meals.filter(m=>m.at!==null&&m.at-minutes<=60&&minutes-m.at<=120).sort((a,b)=>Math.abs(a.at-minutes)-Math.abs(b.at-minutes))[0];
+  const list=[];
+  if(active)list.push({title:'Continuar treino',when:active.date===today()?'':dm(active.date),detail:about+' · '+completed(s).length+(completed(s).length===1?' série feita':' séries feitas'),...launch('Continuar')});
+  if(due)list.push({...due,now:true});
+  if(study.review)list.push({title:'Revisar questões',detail:study.review+(study.review>1?' questões':' questão')+' para hoje',href:'#estudo',label:'Revisar'});
+  if(!planned().length&&!active)list.push({title:'Monte sua ficha',detail:'Adicione os exercícios para começar',href:'#ficha',label:'Criar ficha'});
+  else if(!active&&!restDay&&!s?.finished)list.push({title:'Treinar',detail:about,...launch('Iniciar treino')});
+  if(study.next)list.push({title:'Estudar '+study.next.subject,detail:study.next.topic,href:'#estudo',label:'Começar'});
+  list.push(...meals.filter(m=>m!==due));
+  if(!active&&restDay&&!s?.finished&&planned().length)list.push({title:'Descanso hoje',detail:'Próximo treino: '+D[dayId]+' · '+about,...launch('Ver próxima ficha')});
+  return list;
+}
+export function inicio(study){
+  const now=new Date(),diet=dieta.agenda(),[first,...rest]=agenda(study,diet);
   const greeting=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
-  const focus=[...new Set(entries.map(muscle))];
-  const title=focus.length>3?'Corpo inteiro':focus.join(' · ');
-  const target=planned().length,progress=currentWeek().length;
-  return shell(greeting+(prefs.name?', '+esc(prefs.name):''),'',`<p class="dateLine">${now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>`,
-  `<section class="hero">
-    <div class="eyebrow">${active?'Em andamento · '+dm(active.date):s?.finished?'Treino concluído':restDay?'Descanso hoje · Próxima ficha':'Treino de hoje'} · ${D[dayId]}</div>
-    <h2>${esc(title||'Monte sua ficha')}</h2>
-    <p>${entries.length} exercícios · ${count} séries${s?' · '+completed(s).length+' feitas':''}</p>
-    ${entries.length?`<button class="btn" data-a="launch" data-k="${esc(s?s.date+'-'+dayId:today()+'-'+d)}">${active?'Continuar treino':s?.finished?'Ver treino':restDay?'Ver próxima ficha':'Iniciar treino'} <span>→</span></button>`:'<a href="#ficha">Criar ficha</a>'}
+  const line=diet?.line?`<div id="dhome">${diet.line}</div>`:'';
+  const act=(x,cls)=>x.href?`<a class="btn ${cls}" href="${x.href}">${x.label}</a>`:`<button class="btn ${cls}" ${x.attrs}>${x.label}</button>`;
+  const row=x=>{
+    const inner=`<span class="t"><strong>${esc(x.title)}</strong><span class="mute">${esc(x.detail)}</span></span><span class="go" aria-hidden="true">›</span>`;
+    return x.href?`<a href="${x.href}">${inner}</a>`:`<button ${x.attrs}>${inner}</button>`;
+  };
+  return `<div class="top"><div class="in"><p class="dateLine">${now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${greeting+(prefs.name?', '+esc(prefs.name):'')}</h1></div></div>
+  <div class="body"><div class="in">
+  <section class="hero">${first?`<div class="eyebrow">${first.meal&&!first.now?(first.at>now.getHours()*60+now.getMinutes()?'Próxima refeição':'Refeição pendente'):'Agora'}${first.when?' · '+esc(first.when):''}</div><h2>${esc(first.title)}</h2>
+    ${first.meal&&line?line:`<p>${esc(first.detail)}</p>`}
+    <div class="${first.meal?'duo':''}">${act(first,'main')}${first.meal?'<button class="btn" data-a="dietplan">Ver plano</button>':''}</div>`
+    :'<h2>Tudo feito por hoje</h2><p>Nada mais pendente.</p>'}
   </section>
-  <section class="card end"><div class="head"><h2>Sua semana</h2><strong>${progress} de ${target} treinos</strong></div>
-    ${weekStrip()}<progress max="${target||1}" value="${progress}" aria-label="Treinos da semana"></progress>
-  </section>
-  ${dieta.home()}
-  ${study}
-  <section class="sec"><div class="head"><h2>Últimos 30 dias</h2><a class="link" href="#evolucao">Ver evolução →</a></div>
-    ${metrics([['Treinos',recent.length],['Volume',fmt(recent.reduce((n,s)=>n+volume(s),0))+' kg'],['Tempo registrado',clock(recent.reduce((n,s)=>n+elapsed(s),0))],['Recordes de carga',records(finished()).filter(r=>r.date>=shifted(-29)).length]])}
-  </section>`);
+  ${rest.length?`<section class="sec"><h2>Ainda hoje</h2><div class="card list">${rest.map(row).join('')}</div></section>`:''}
+  ${first?.meal?'':line}
+  </div></div>`;
 }
 // Linha de preferência com chave liga/desliga.
 export const toggle=(attrs,label,on)=>`<label class="opt"><span>${label}</span><input type="checkbox" class="switch" role="switch" ${attrs} ${on?'checked':''}></label>`;

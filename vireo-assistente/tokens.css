@@ -13,7 +13,7 @@
   /* ---------- Cor: base ---------- */
   --bg:light-dark(#f7f8f7,#0c0e0d);              /* fundo da página */
   --ink:light-dark(#101512,#eef2f0);             /* texto principal */
-  --mute:light-dark(#626c66,#98a29c);            /* texto secundário, rótulos */
+  --mute:light-dark(#59635d,#98a29c);            /* texto secundário, rótulos */
   --act:light-dark(#1b6d71,#85ced1);             /* ação e progresso (único acento, Pantone 14-4812 Aqua Splash) */
   --on-act:light-dark(#fff,#062022);             /* texto sobre --act */
   --soft:light-dark(#e4f3f4,#143032);            /* fundo suave de destaque */

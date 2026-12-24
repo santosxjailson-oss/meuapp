@@ -4,7 +4,7 @@ import { analytics, calendar, clock, compare, cutoff, elapsed, finished, inicio,
 import { addEx, adjust, card, editEx, ficha, frac, importPlan, saveCur, savePlan, modes, train, treino } from './treino.js';
 import { begin, cancel, enableSound, exKey, finish, highlight, launch, openEx, signal, substitute, wake } from './workout.js';
 import { aiFindImages } from './ai.js';
-import { studyCard, studyView } from './estudo.js';
+import { studyToday, studyView } from './estudo.js';
 export const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
 export const D=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],ORD=[1,2,3,4,5,6,0];
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clone=o=>JSON.parse(JSON.stringify(o));
@@ -35,7 +35,7 @@ export function render(){
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
   if(day==null)day=pickDay();
-  app.innerHTML=({inicio:()=>inicio(studyCard()),treino,ficha,evolucao,perfil,dieta:dieta.view,estudo:studyView})[view]();
+  app.innerHTML=({inicio:()=>inicio(studyToday()),treino,ficha,evolucao,perfil,dieta:dieta.view,estudo:studyView})[view]();
   if(view==='evolucao')draw();
   if(view==='treino')highlight();else wake();
   if(view==='treino')aiFindImages(cur?.entries||[]);else if(view==='ficha')aiFindImages(items(day));
@@ -107,6 +107,8 @@ app.addEventListener('click',ev=>{
   const a=b.dataset.a,i=+(b.closest('[data-e]')?.dataset.e??-1),e=cur?.entries?.[i];
   if(a==='launch')launch(b.dataset.k);
   else if(a==='backup')backup();
+  else if(a==='dietmeal'){dieta.openMeal(b.dataset.id);location.hash='dieta'}
+  else if(a==='dietplan'){dieta.openPlan();location.hash='dieta'}
   else if(a==='start'){
     if(cur.startedAt){cur.duration=elapsed(cur);cur.startedAt=null;saveCur()}else begin();
     render();
