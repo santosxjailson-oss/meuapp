@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Meu treino · Design system</title>
+<title>Vireo · Design system</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
@@ -28,7 +28,7 @@
 <body>
 <main class="ds">
   <header class="head">
-    <div><h1>Design system</h1><p class="mute">Meu treino · tokens em <code>tokens.css</code>, componentes em <code>style.css</code></p></div>
+    <div><h1>Design system</h1><p class="mute">Vireo · tokens em <code>tokens.css</code>, componentes em <code>style.css</code></p></div>
     <label>Tema<select id="theme"><option value="">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
   </header>
 
@@ -36,7 +36,7 @@
     <h2>Princípios</h2>
     <div class="card end">
       <p>Vidro do iOS: fundo com aura de cor suave e superfícies translúcidas com desfoque por cima.</p>
-      <p>Verde (<code>--act</code>) só em ação e progresso. Vermelho só em ação destrutiva.</p>
+      <p>Azul-água (<code>--act</code>) só em ação e progresso. Vermelho só em ação destrutiva.</p>
       <p>Celular primeiro, alvo de toque mínimo de 44 px (<code>--touch</code>), entrada rápida.</p>
       <p>Hex só em <code>tokens.css</code>. Valor novo vira token; componente existente vem antes de classe nova.</p>
     </div>
@@ -162,6 +162,17 @@
     <p class="ds-tok"><b>.list.nested</b>: lista dentro de um cartão</p>
     <div class="list results"><button><span class="t">Arroz, integral, cozido</span><span class="mute">124 kcal em 100 g</span></button><button><span class="t">Arroz, tipo 1, cozido</span><span class="mute">128 kcal em 100 g</span></button></div>
     <p class="ds-tok"><b>.list.results</b>: resultados de busca, altura <b>--results-h</b></p>
+  </section>
+
+  <section>
+    <h2>Estudo: cronômetro e alternativas</h2>
+    <div class="study">
+      <div class="card timer"><strong>18:24</strong><button class="link">Pausar</button></div>
+      <button class="choice"><span>Alternativa</span></button>
+      <button class="choice" aria-pressed="true"><span>Alternativa escolhida, antes de corrigir</span></button>
+      <button class="choice right"><span>Alternativa correta</span><b>Correta</b></button>
+      <button class="choice wrong"><span>Alternativa marcada</span><b>Sua resposta</b></button>
+    </div>
   </section>
 
   <section>

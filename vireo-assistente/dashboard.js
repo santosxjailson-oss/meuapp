@@ -1,5 +1,5 @@
 import './storage.js'; // ordem de execução: não remova
-import { CHECK, D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today } from './app.js';
+import { CHECK, D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today, fold } from './app.js';
 import { memo, prefs } from './storage.js';
 import { aiSettings } from './ai.js';
 import { account, accountCard } from './cloud.js';
@@ -51,7 +51,7 @@ function weekStrip(){
     return `<div class="${dt===today()?'now':''} ${done?'trained':''}"><small>${DS[d]}</small><b>${done?CHECK:+dt.slice(8)}</b><i class="${items(d).length?'planned':''}"></i></div>`;
   }).join('')}</div>`;
 }
-export function inicio(){
+export function inicio(study=''){
   const now=new Date(),d=pickDay(),restDay=!items(now.getDay()).length;
   const active=sorted().find(s=>s.startedAt&&!s.finished)||sorted().find(s=>s.date===today()&&s.duration&&!s.finished);
   const s=active||sess[today()+'-'+d],dayId=s?.day??d;
@@ -72,26 +72,26 @@ export function inicio(){
     ${weekStrip()}<progress max="${target||1}" value="${progress}" aria-label="Treinos da semana"></progress>
   </section>
   ${dieta.home()}
+  ${study}
   <section class="sec"><div class="head"><h2>Últimos 30 dias</h2><a class="link" href="#evolucao">Ver evolução →</a></div>
     ${metrics([['Treinos',recent.length],['Volume',fmt(recent.reduce((n,s)=>n+volume(s),0))+' kg'],['Tempo registrado',clock(recent.reduce((n,s)=>n+elapsed(s),0))],['Recordes de carga',records(finished()).filter(r=>r.date>=shifted(-29)).length]])}
   </section>`);
 }
 // Linha de preferência com chave liga/desliga.
 export const toggle=(attrs,label,on)=>`<label class="opt"><span>${label}</span><input type="checkbox" class="switch" role="switch" ${attrs} ${on?'checked':''}></label>`;
+export const prefsHint=()=>[prefs.name,prefs.sound&&'Som',prefs.vibration&&'Vibração',prefs.awake&&'Tela ligada',prefs.push&&'Aviso'].filter(Boolean).join(', ')||'Tudo desligado';
 export function perfil(){
   const sessions=Object.values(sess).filter(real).length,exercises=Object.values(plan).reduce((n,p)=>n+p.items.length,0),meals=dieta.plan().meals.length;
   return shell('Perfil','','',`<div class="profile">
-    <section class="card"><h2>Preferências</h2>
+    ${fold('prefs','Preferências',esc(prefsHint()),`
       <label>Seu nome<input id="username" maxlength="36" autocomplete="given-name" placeholder="Como quer ser chamado" value="${esc(prefs.name)}"></label>
-      <div class="opts-list">${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter a tela ligada no treino']].map(([id,label])=>toggle(`data-pref="${id}"`,label,prefs[id])).join('')}</div>
-      <p class="mute">Salvo automaticamente. Depende do navegador e do aparelho.</p></section>
+      <div class="opts-list">${[['sound','Som ao terminar o descanso'],['vibration','Vibrar ao terminar o descanso'],['awake','Manter a tela ligada no treino'],['push','Avisar o fim do descanso com a tela bloqueada']].map(([id,label])=>toggle(`data-pref="${id}"`,label,prefs[id])).join('')}</div>
+      <p class="mute">Salvo automaticamente. Depende do navegador e do aparelho.</p>`)}
     ${aiSettings()}
-    <section class="card"><h2>Seus dados</h2>
+    ${fold('data','Seus dados',`${sessions} ${sessions===1?'treino':'treinos'} · ${exercises} ${exercises===1?'exercício':'exercícios'}`,`
       ${metrics([['Treinos',sessions],['Exercícios',exercises],['Refeições',meals]])}
-      <p>${account()?'Ficam neste navegador e na sua conta.':'Ficam só neste navegador. A cópia é o seu único backup.'}</p>
-      <button class="btn main wide" data-a="backup">Exportar cópia</button>
-      <label class="btn wide file">Restaurar cópia<input type="file" class="sr" id="restore" accept=".json,application/json"></label>
-      <details class="more"><summary>Antes de trocar de aparelho</summary><p class="mute">Restaurar substitui a ficha, os treinos e a dieta atuais. Os dados pertencem a <strong>${esc(location.origin)}</strong>: exporte antes de limpar o navegador ou mudar de endereço, porta ou dispositivo.</p></details></section>
+      <p>${account()?'Ficam neste navegador e na sua conta.':'Ficam só neste navegador. Entre numa conta para guardar na nuvem.'}</p>
+      <button class="btn main wide" data-a="backup">Exportar cópia</button>`)}
     ${accountCard()}
   </div>`);
 }
@@ -107,7 +107,7 @@ export function calendar(){
     ${Array.from({length:total},(_,i)=>{
       const dt=shifted(i,first),n=perDay.get(dt);
       return n?`<button data-a="calendar" data-date="${dt}" aria-label="${dm(dt)}, ${n} treinos">${i+1}</button>`:`<span>${i+1}</span>`;
-    }).join('')}</div><p class="mute">Selecione um dia em verde para ver os treinos concluídos.</p>`;
+    }).join('')}</div><p class="mute">Selecione um dia em destaque para ver os treinos concluídos.</p>`;
 }
 export function analytics(){
   const all=finished(),S=all.filter(s=>s.date>=cutoff()),timed=S.filter(s=>s.duration>0);

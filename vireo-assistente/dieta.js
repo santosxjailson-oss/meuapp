@@ -1,9 +1,9 @@
 import './dashboard.js'; // ordem de execução: não remova
-import { aiButton, aiConfig, aiReadDiet, aiRound, amountOf } from './ai.js';
-/* Módulo Dieta do app Meu treino. Expõe window.criarDieta(api); quem chama é o app.js.
+import { aiButton, aiConfig, aiTo, aiReadDiet, aiRound, amountOf } from './ai.js';
+/* Módulo Dieta do app Vireo. Expõe window.criarDieta(api); quem chama é o app.js.
    Não depende de bibliotecas. Todo texto do usuário passa por esc() antes de virar HTML. */
 window.criarDieta = (api) => {
-  const { esc, num, br, clone, uid, put, toast, dlg, shell, today, dm, iso, toD, render, check } = api;
+  const { esc, num, br, clone, uid, put, toast, dlg, shell, today, dm, iso, toD, render, check, fold } = api;
   const $ = (i) => document.getElementById(i);
   const stores = { diet: {}, dietlog: {}, foods: {}, combos: {} }; // espelho das coleções, preenchido por loadRecords (storage.js)
   const K = [['kcal', 'Calorias', 'kcal'], ['p', 'Proteína', 'g'], ['c', 'Carboidratos', 'g'], ['g', 'Gorduras', 'g']];
@@ -175,7 +175,7 @@ window.criarDieta = (api) => {
   const left = (t, goal) => { const g = +goal.kcal || 0, n = Math.round(g - t.kcal); return !g ? '' : n > 0 ? `Restam ${show(n, 'kcal')} kcal` : n < 0 ? `${show(-n, 'kcal')} kcal acima da meta` : 'Meta de calorias atingida'; };
   const planLeft = (t, goal) => { const g = +goal.kcal || 0, n = Math.round(g - t.kcal); return !g ? '' : n > 0 ? `Faltam ${show(n, 'kcal')} kcal no plano deste dia` : n < 0 ? `O plano deste dia passa ${show(-n, 'kcal')} kcal da meta` : 'O plano deste dia bate a meta'; };
   const missing = (n, text) => (n ? `<p class="mute">${n === 1 ? '1 alimento está' : n + ' alimentos estão'} sem calorias, então o total está incompleto.</p>` : '') + (text ? '<p class="mute">Itens em texto não entram na soma.</p>' : '');
-  const MORE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const MORE = '<svg class="a-ellipsis" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="e1" pathLength="1" cx="12" cy="12" r="1"/><circle class="e2" pathLength="1" cx="19" cy="12" r="1"/><circle class="e3" pathLength="1" cx="5" cy="12" r="1"/></svg>';
   // anel de calorias: para em 100% e não muda de cor acima da meta
   let lastRing = 0; // anima só quando o valor muda, a partir do anterior
   const ring = (v, g) => { const pct = Math.min(100, Math.round(v / g * 100)), from = lastRing; lastRing = pct; return `<div class="ring" role="img" aria-label="${pct}% da meta de calorias"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" pathLength="100"/><circle class="on${from !== pct ? ' grow' : ''}" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${pct} 100" style="--from:${from}"/></svg><span>${pct}%</span></div>`; };
@@ -192,9 +192,6 @@ window.criarDieta = (api) => {
       <div class="row"><button class="link" data-a="add">+ Alimento</button>${again ? `<button class="link" data-a="repeat">Repetir ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div></div></article></li>`;
   };
   // seção recolhível; lembra se estava aberta enquanto o app está aberto
-  const folds = new Set();
-  document.addEventListener('toggle', (e) => { const f = e.target.dataset?.fold; if (f) e.target.open ? folds.add(f) : folds.delete(f); }, true);
-  const fold = (id, title, hint, body) => `<details class="card fold" data-fold="${id}"${folds.has(id) ? ' open' : ''}><summary><span>${title}</span>${hint ? `<span class="mute">${hint}</span>` : ''}</summary><div class="foldbody">${body}</div></details>`;
   function week() {
     const D = [];
     for (let i = 6; i >= 0; i--) { const d = toD(log.date); d.setDate(d.getDate() - i); const k = iso(d), t = sum((stores.dietlog[k]?.meals || []).filter((m) => m.done && !m.skip)); D.push([k, t]); }
@@ -355,7 +352,7 @@ window.criarDieta = (api) => {
   }
   function importForm() {
     const n = plan().meals.length;
-    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label>${aiConfig().key ? '<button class="btn" type="button" id="dai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado é enviado à OpenAI.</p>' : '<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
+    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label>${aiConfig().key ? '<button class="btn" type="button" id="dai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado é enviado '+aiTo()+'.</p>' : '<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
     let found = { meals: [], tips: '' };
     const items = (list) => `<ul>${list.map((x) => `<li>${x.text ? esc(x.name) : `${esc(amount(x))} de ${esc(x.name)}, ${show(x.kcal, 'kcal')} kcal`}</li>`).join('')}</ul>`;
     const preview = () => {
@@ -469,7 +466,7 @@ window.criarDieta = (api) => {
       if (!T) hint('A tabela de alimentos não carregou. Preencha os valores do rótulo.');
       const words = norm(q).split(/\s+/).filter(Boolean);
       const ready = it || draft ? [] : comboList().filter(([, c]) => words.every((w) => norm(c.name).includes(w))).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0)).slice(0, 6).map(([combo, c]) => ({ ...c, combo }));
-      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) { chosen = true; more(); } reveal(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">+</button>` : ''}</div>`).join('') + (typed && found.length && !it && !draft ? `<button type="button" data-new><span class="t">Usar “${esc(q.trim())}” como novo alimento</span></button>` : '');
+      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) { chosen = true; more(); } reveal(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">+</button>` : ''}</div>`).join('') + (typed && found.length && !it ? `<button type="button" data-new><span class="t">Usar “${esc(q.trim())}” como novo alimento</span></button>` : '');
     };
     // proporção entre o que está no formulário e a referência; por peso quando os dois lados têm gramas
     const factor = (q) => { const now = grams({ qty: q, unit, w: wval() }), ref = grams(base); return now && ref ? now / ref : unit === base.unit && !base.w ? q / base.qty : 0; };

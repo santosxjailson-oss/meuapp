@@ -1,18 +1,25 @@
 import './dieta.js'; // ordem de execução: não remova
 import { backup, connect, memo, put } from './storage.js';
 import { analytics, calendar, clock, compare, cutoff, elapsed, finished, inicio, monthOffset, perfil, setMonthOffset, titleOf } from './dashboard.js';
-import { addEx, adjust, card, editEx, ficha, frac, importPlan, saveCur, savePlan, train, treino } from './treino.js';
-import { begin, enableSound, exKey, finish, highlight, launch, openEx, signal, substitute, wake } from './workout.js';
+import { addEx, adjust, card, editEx, ficha, frac, importPlan, saveCur, savePlan, modes, train, treino } from './treino.js';
+import { begin, cancel, enableSound, exKey, finish, highlight, launch, openEx, signal, substitute, wake } from './workout.js';
 import { aiFindImages } from './ai.js';
+import { studyCard, studyView } from './estudo.js';
 export const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
 export const D=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],ORD=[1,2,3,4,5,6,0];
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clone=o=>JSON.parse(JSON.stringify(o));
+// Bloco recolhível; o que foi aberto continua aberto quando a tela é redesenhada.
+const folds=new Set();
+document.addEventListener('toggle',e=>{const f=e.target.dataset?.fold;if(f)e.target.open?folds.add(f):folds.delete(f)},true);
+export const fold=(id,title,hint,body)=>`<details class="card fold" data-fold="${id}"${folds.has(id)?' open':''}><summary><h2>${title}</h2>${hint?`<span class="mute">${hint}</span>`:''}</summary><div class="foldbody">${body}</div></details>`;
 export const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date()),toD=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
 export const dm=s=>String(s).slice(8,10)+'/'+String(s).slice(5,7),num=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isFinite(n)?n:null},br=n=>n==null||n===''?'':String(n).replace('.',',');
 export const uid=()=>Math.random().toString(36).slice(2,10),norm=s=>String(s).trim().toLowerCase();
 export const touched=e=>(e.sets||[]).some(s=>s.done||s.kg!==''||s.reps!==''),real=s=>s.startedAt||s.duration||s.finished||s.cardio||s.note||(s.entries||[]).some(touched);
 export let view='treino',day=null,date=null,plan={},sess={},ready=false,cur=null,exSel='',per='90',undoFn=null,toastT=0,restEnd=0;
-export const CHECK='<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 7.5 14 18 2"/></svg>';
+export const CHECK='<svg class="a-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M20 6 9 17l-5-5"/></svg>';
+// ícones animam uma vez ao tocar, passar o ponteiro ou focar; :hover ficaria preso no toque
+for(const ev of ['pointerover','focusin','click'])document.addEventListener(ev,e=>{const b=e.target.closest?.('a,button');if(!b||b.classList.contains('anima')||!b.querySelector('svg[class^="a-"]'))return;b.classList.add('anima');setTimeout(()=>b.classList.remove('anima'),2400)});
 
 /* dados */
 export const items=d=>plan[d]?.items||[],key=()=>(date||today())+'-'+day;
@@ -24,11 +31,11 @@ export const sec=e=>/\d\s*s\b/.test(e.reps||''),top_=e=>{const m=String(e.reps||
 export const days=(list)=>`<div class="days" role="group" aria-label="Dia da semana">${list.map(d=>`<button data-day="${d}" aria-pressed="${d===day}" aria-label="${D[d]}">${DS[d]}</button>`).join('')}</div>`;
 export const shell=(title,right,under,body)=>`<div class="top"><div class="in"><div class="head"><h1>${title}</h1>${right}</div>${under}</div></div><div class="body"><div class="in">${body}</div></div>`;
 export function render(){
-  const main=view==='ficha'?'treino':view;
+  const main=view==='ficha'||view==='evolucao'?'treino':view;
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
   if(day==null)day=pickDay();
-  app.innerHTML=({inicio,treino,ficha,evolucao,perfil,dieta:dieta.view})[view]();
+  app.innerHTML=({inicio:()=>inicio(studyCard()),treino,ficha,evolucao,perfil,dieta:dieta.view,estudo:studyView})[view]();
   if(view==='evolucao')draw();
   if(view==='treino')highlight();else wake();
   if(view==='treino')aiFindImages(cur?.entries||[]);else if(view==='ficha')aiFindImages(items(day));
@@ -36,9 +43,9 @@ export function render(){
 const names=()=>{const m=new Map;sorted().forEach(s=>s.entries.forEach(e=>e.sets.some(x=>x.done)&&!m.has(norm(titleOf(e)))&&m.set(norm(titleOf(e)),titleOf(e))));return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt'))};
 function evolucao(){
   const S=sorted(),N=names();
-  if(!S.length)return shell('Evolução','','',`<div class="card empty"><h2>Nenhum treino registrado</h2><p>Marque a primeira série e a evolução das cargas aparece aqui.</p><a class="btn main" href="#treino">Ir para o treino</a></div>`);
+  if(!S.length)return shell('Treino','',modes(),`<div class="card empty"><h2>Nenhum treino registrado</h2><p>Marque a primeira série e a evolução das cargas aparece aqui.</p><a class="btn main" href="#treino">Ir para o treino</a></div>`);
   if(!N.some(n=>n===exSel))exSel=N[0]||'';
-  return shell('Evolução','','',`${`<section class="card end m-0"><div class="two"><label>Exercício<select id="exsel">${N.map(n=>`<option ${n===exSel?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Período<select id="per">${[['7','7 dias'],['30','30 dias'],['90','90 dias'],['365','12 meses'],['0','Tudo']].map(([v,t])=>`<option value="${v}" ${v===per?'selected':''}>${t}</option>`).join('')}</select></label></div><h3 id="ctitle"></h3><svg id="chart" role="img" aria-labelledby="ctitle"></svg><p class="mute" id="comparison"></p></section>`}${analytics()}<section class="sec"><h2>Calendário de frequência</h2><div id="month" class="card end">${calendar()}</div></section>
+  return shell('Treino','',modes(),`${`<section class="card end m-0"><div class="two"><label>Exercício<select id="exsel">${N.map(n=>`<option ${n===exSel?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Período<select id="per">${[['7','7 dias'],['30','30 dias'],['90','90 dias'],['365','12 meses'],['0','Tudo']].map(([v,t])=>`<option value="${v}" ${v===per?'selected':''}>${t}</option>`).join('')}</select></label></div><h3 id="ctitle"></h3><svg id="chart" role="img" aria-labelledby="ctitle"></svg><p class="mute" id="comparison"></p></section>`}${analytics()}<section class="sec"><h2>Calendário de frequência</h2><div id="month" class="card end">${calendar()}</div></section>
   <section class="sec"><h2>Séries feitas por semana</h2><div class="card weeks">${weeks(S)}</div></section>
   <section class="sec"><h2>Histórico</h2><div class="card list">${S.slice(0,60).map(s=>`<button data-a="see" data-k="${esc(s.date+'-'+s.day)}"><span class="t"><strong>${D[s.day]}, ${dm(s.date)}</strong><span class="mute">${s.finished?'Concluído':'Em aberto'}${s.cardio?`, cardio de ${esc(s.cardio)} min`:''}${s.effort?`, esforço ${esc(s.effort)}`:''}</span></span><span class="link">Ver</span></button>`).join('')}</div></section>`);
 }
@@ -76,11 +83,11 @@ function step(){
   if(!running&&!restEnd){clearInterval(clockId);clockId=0}
 }
 export const startClock=()=>{clockId||=setInterval(step,250)};
-const rest=n=>{if(!(n>0))return;enableSound();alerted=false;restEnd=Date.now()+n*1000;$('rest').hidden=false;tick();startClock()};
-$('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){restEnd=0;$('rest').hidden=true}else{alerted=false;restEnd=Math.max(Date.now(),Math.max(Date.now(),restEnd)+t*1000);tick()}};
+const rest=n=>{if(!(n>0))return;enableSound();alerted=false;restEnd=Date.now()+n*1000;$('rest').hidden=false;tick();startClock();onRest()};
+$('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){restEnd=0;$('rest').hidden=true}else{alerted=false;restEnd=Math.max(Date.now(),Math.max(Date.now(),restEnd)+t*1000);tick()}onRest()};
 
 /* módulo de dieta */
-export const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK});
+export const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK,fold});
 
 /* ações */
 function see(k){
@@ -95,6 +102,7 @@ const prog=()=>{highlight();$('prog').style.width=frac()+'%';$('prog').parentNod
 app.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b||!ready)return;
   if(view==='dieta')return dieta.click(b);
+  if(view==='estudo')return; // estudo.js cuida dos próprios botões
   if(b.dataset.day){day=+b.dataset.day;if(view==='treino')cur=null;render();app.querySelector(`[data-day="${day}"]`)?.focus();return}
   const a=b.dataset.a,i=+(b.closest('[data-e]')?.dataset.e??-1),e=cur?.entries?.[i];
   if(a==='launch')launch(b.dataset.k);
@@ -121,11 +129,12 @@ app.addEventListener('click',ev=>{
     }
   }
   else if(a==='done'){const r=b.closest('[data-s]'),s=e.sets[+r.dataset.s];s.done=!s.done;
-    if(s.done){if(!cur.startedAt&&!cur.duration&&cur.date===today()) {begin();app.querySelector('[data-a=start]').textContent='Pausar'}for(const f of r.querySelectorAll('input'))if(!f.value&&f.placeholder){f.value=f.placeholder;s[f.dataset.v]=num(f.placeholder)??''}if(!cur.finished)rest(+e.rest);if(s.reps==='')openEx.set(exKey(e),true)}
-    b.setAttribute('aria-pressed',s.done);prog();saveCur()}
+    if(s.done){if(!cur.startedAt&&!cur.duration&&cur.date===today()) {begin();app.querySelector('[data-a=start]').textContent='Pausar';app.querySelector('[data-a=cancel]').hidden=false}for(const f of r.querySelectorAll('input'))if(!f.value&&f.placeholder){f.value=f.placeholder;s[f.dataset.v]=num(f.placeholder)??''}if(!cur.finished)rest(+e.rest);if(s.reps==='')openEx.set(exKey(e),true)}
+    b.setAttribute('aria-pressed',s.done);prog();saveCur();if(s.done&&!cur.finished){const next=r.closest('.ex').querySelector('.ok[aria-pressed=false]')||(s.reps!==''?app.querySelector('.current .ok[aria-pressed=false]'):null);next?.closest('[data-s]').scrollIntoView({block:'nearest'})}}
   else if(a==='more'||a==='less'){if(a==='less'&&touched({sets:e.sets.slice(-1)})&&!confirm('Remover a última série e os valores anotados?'))return;e.customSets=true;openEx.set(exKey(e),true);if(a==='more'){const z=e.sets[e.sets.length-1];e.sets.push({kg:z?.kg??'',reps:'',done:false})}else e.sets.pop();
     const c=b.closest('[data-e]');c.outerHTML=card(e,i);app.querySelector(`[data-e="${i}"] [data-a="${a}"]`)?.focus();prog();saveCur()}
   else if(a==='finish')finish();
+  else if(a==='cancel')cancel();
   else if(a==='reopen'){cur.finished=false;saveCur();render()}
   else if(a==='new')editEx(null);
   else if(a==='edit')editEx(+b.closest('[data-p]').dataset.p);
@@ -135,18 +144,20 @@ app.addEventListener('click',ev=>{
 app.addEventListener('input',ev=>{
   const t=ev.target;if(!ready)return;
   if(view==='dieta')return dieta.input(t);
+  if(view==='estudo')return;
   if(t.dataset.v){const c=t.value.replace(t.dataset.v==='kg'?/[^\d.,]/g:/\D/g,'');if(c!==t.value)t.value=c;cur.entries[+t.closest('[data-e]').dataset.e].sets[+t.closest('[data-s]').dataset.s][t.dataset.v]=num(c)??'';saveCur()}
   else if(t.dataset.f){if(t.id==='cardio')t.value=t.value.replace(/\D/g,'');cur[t.dataset.f]=t.value;saveCur()}
 });
 app.addEventListener('change',ev=>{
   const t=ev.target;
   if(view==='dieta')return dieta.change(t);
+  if(view==='estudo')return;
   if(t.id==='date'&&t.value&&t.value<=today()){date=t.value===today()?null:t.value;day=toD(t.value).getDay();if(!items(day).length&&!sess[t.value+'-'+day])day=cur.day;cur=null;render()}
   else if(t.id==='exsel'){exSel=t.value;draw()}else if(t.id==='per'){per=t.value;render()}
 });
 export const route=()=>{
   const h=location.hash.slice(1);
-  view=['treino','ficha','dieta','evolucao','perfil'].includes(h)?h:'inicio';
+  view=['treino','ficha','dieta','estudo','evolucao','perfil'].includes(h)?h:'inicio';
   render();scrollTo(0,0)
 };
 addEventListener('hashchange',route);
@@ -160,4 +171,6 @@ export const setReady = v => (ready = v);
 export const setCur = v => (cur = v);
 export const setDay = v => (day = v);
 export const setDate = v => (date = v);
-export const setRestEnd = v => (restEnd = v);
+export let onRest = () => {};
+export const setOnRest = v => (onRest = v);
+export const setRestEnd = v => { restEnd = v; onRest(); };

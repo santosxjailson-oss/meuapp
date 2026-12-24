@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
  try{
   const p=await browser.newPage({viewport:{width:390,height:844}});
   p.setDefaultTimeout(3500);
+  await p.addInitScript(()=>localStorage.setItem('mt-guest','1'));
   const errors=[];
   p.on('pageerror',e=>{errors.push(e);console.error(e)});
   await p.route('http://localhost/**',route=>{
@@ -59,7 +60,7 @@ const assert=require('node:assert/strict');
   await click('[data-a=toggle]');await click('[data-a=add]');
   assert.equal(await p.locator('[data-r]').count(),2);
   await click('[data-r]');await click('#df [value=more]');
-  assert.match(await p.innerText('#dhint'),/adicionado/);
+  assert.match(await p.innerText('#dsaved'),/adicionado/);
   await click('dialog [data-x]');
 
   // refeição excluída no dia continua no plano
@@ -70,7 +71,7 @@ const assert=require('node:assert/strict');
   await click('[data-a=nextday]');assert.equal(await p.locator('[data-a=nextday]').isDisabled(),true);
   await click('[data-a=copyday]');assert.equal(await p.locator('.ex').count(),1);assert.equal(await total(),'0');
   assert.match(await p.innerText('#dleft'),/Restam 2\.000 kcal/);
-  await click('a[href="#inicio"]');assert.match(await p.innerText('#dhome'),/Próxima refeição: Almoço/);
+  await click('a[href="#inicio"]');assert.match(await p.innerText('#dhome'),/Próxima refeição: Almoço/);assert.match(await p.innerText('#shome'),/nesta semana/);
   // plano por dia da semana e medidas caseiras
   await p.goto(p.url().replace(/#.*$/,'#dieta'));await click('[data-tab=plano]');
   const n=await p.locator('.ex').count();await click('[data-a=menu]');await click('dialog [data-a=asksplit]');await click('dialog [data-a=split]');assert.equal(await p.locator('.ex').count(),n);
@@ -84,13 +85,13 @@ const assert=require('node:assert/strict');
   await p.fill('#dimp','REFEIÇÃO 1 – CAFÉ DA MANHÃ\nOpção A\n• 2 fatias de pão\nOPÇÃO B:\n - Iogurte <b>natural</b>\nDicas Extras:\n• Beba água');
   assert.match(await p.innerText('#dprev'),/Café da manhã: opções A, B/);
   await click('#dgo');assert.equal(await p.locator('.ex').count(),1);assert.equal(await p.inputValue('#dtips'),'• Beba água');
-  await click('[data-tab=dia]');await click('.ex [aria-label="Opção B"]');
-  assert.match(await p.innerText('.ex .list'),/Iogurte <b>natural<\/b>/);
-  await click('[data-tab=plano]');assert.match(await p.innerText('.ex .list'),/2 fatias de pão/);
+  await click('[data-tab=dia]');await click('.meal:has-text("Café da manhã") [data-a=toggle]');await click('.ex [aria-label="Opção B"]');
+  assert.match(await p.innerText('.meal:has-text("Café da manhã") .list'),/Iogurte <b>natural<\/b>/);
+  await click('[data-tab=plano]');assert.match(await p.innerText('.meal:has-text("Café da manhã") .list'),/2 fatias de pão/);
   // refeição pronta: monta uma vez, registra com um toque e desfaz
   await click('[data-fold=combos] summary');await click('[data-a=newcombo]');await p.fill('#dcn','Tapioca com queijo');
   await click('#dcadd');await p.fill('#dn','Goma de tapioca');await p.fill('#dv-kcal','240');await click('#df .btn.main');
-  await click('#dcadd');await p.fill('#dn','Queijo coalho');await p.fill('#dv-kcal','100');await click('#df .btn.main');
+  await click('#dcadd');await p.fill('#dn','Queijo coalho');await click('[data-new]');await p.fill('#dv-kcal','100');await click('#df .btn.main');
   assert.match(await p.innerText('dialog'),/2 itens, 340 kcal/);await click('#df .btn.main');
   const before=await p.locator('.ex [data-a=item]').count();
   if(!await p.locator('.ex [data-a=add]').isVisible())await click('[data-a=toggle]');

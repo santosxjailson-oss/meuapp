@@ -12,11 +12,12 @@ with sync_playwright() as pw:
     exe = os.environ.get("CHROMIUM")
     b = pw.chromium.launch(**({"executable_path": exe} if exe else {}))
     p = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+    p.add_init_script("localStorage.setItem('mt-guest','1')")
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{srv.server_port}/#treino")
     p.locator('[data-day="1"]').click()
-    assert p.locator("h1").inner_text() == "Segunda"
+    assert p.locator("#app h1").inner_text() == "Segunda"
     assert p.locator(".ex").count() == 5
     p.locator("#k0-0").fill("27,5")
     p.locator("#r0-0").fill("10")

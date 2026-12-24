@@ -1,8 +1,8 @@
 import './treino.js'; // ordem de execução: não remova
-import { $, D, app, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
-import { prefs, put, restore, settingsKey } from './storage.js';
-import { blank, changePlan, fromPlan, inPlan, keeping, open_, saveCur, scopeField } from './treino.js';
-import { clock, completed, elapsed, fmt, metrics, muscle, sameEx, volume } from './dashboard.js';
+import { $, D, app, clone, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
+import { prefs, put, settingsKey } from './storage.js';
+import { blank, changePlan, frac, fromPlan, inPlan, keeping, open_, saveCur, scopeField } from './treino.js';
+import { clock, completed, elapsed, fmt, metrics, muscle, sameEx, volume, prefsHint } from './dashboard.js';
 let audio,lock,requesting=false,wakeWarned=false;
 export function enableSound(){
   if(!prefs.sound||!window.AudioContext)return;
@@ -46,7 +46,8 @@ export function sessionBar(){
   return `<div class="card session">
   <div><span class="mute">${cur.finished?'Duração':'Tempo de treino'}</span><strong id="duration">${cur.finished&&!cur.duration?'—':clock(elapsed(cur))}</strong></div>
   <button class="btn main" data-a="start" ${cur.finished?'hidden':''}>${cur.startedAt?'Pausar':cur.duration?'Retomar':'Iniciar treino'}</button>
-  <button id="next" class="link" data-a="next"></button></div>`;
+  <button id="next" class="link" data-a="next"></button>
+  <div class="prog" role="progressbar" aria-label="Séries feitas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac())}"><i id="prog" style="width:${frac()}%"></i></div></div>`;
 }
 // Só o exercício atual fica aberto; um toque no nome abre ou fecha os outros.
 export const openEx=new Map(),exKey=e=>cur.date+'-'+e.id;
@@ -101,6 +102,14 @@ export function finish(){
     <button class="btn main" data-x>Fechar</button><a class="link" href="#evolucao" data-x>Ver evolução →</a></div>`;
   dlg.showModal();
 }
+// Descarta o treino iniciado; o dia volta a seguir a ficha.
+export function cancel(){
+  if(!confirm('Cancelar o treino? O tempo e tudo o que foi anotado nele serão apagados.'))return;
+  const k=cur.date+'-'+cur.day,old=clone(cur);
+  delete sess[k];put('sessions/'+k,null);setCur(null);
+  setRestEnd(0);$('rest').hidden=true;render();
+  toast('Treino cancelado',()=>{sess[k]=old;put('sessions/'+k,old);setCur(null);render()});
+}
 export function launch(key){
   const s=sess[key];
   setDay(Number(key.slice(-1)));setDate(s?.date||null);setCur(null);
@@ -110,11 +119,11 @@ export function launch(key){
 }
 app.addEventListener('change',event=>{
   const t=event.target;
-  if(t.id==='restore'){restore(t.files[0]);t.value='';return}
   if(t.dataset.pref||t.id==='username'){
     if(t.id==='username')prefs.name=t.value.trim();
     else prefs[t.dataset.pref]=t.checked;
     try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{toast('Não foi possível salvar as preferências.')}
+    const hint=app.querySelector('[data-fold=prefs]>summary>.mute');if(hint)hint.textContent=prefsHint();
     enableSound();wake();
   }
 });

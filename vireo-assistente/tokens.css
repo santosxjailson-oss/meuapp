@@ -1,5 +1,5 @@
 /* =====================================================================
-   Meu treino · Tokens do design system
+   Vireo · Tokens do design system
    Única fonte de valores visuais. Cores em hex só existem neste arquivo.
    Temas: claro e escuro via light-dark(); data-theme no <html> força um deles.
    Referência visual: design-system.html
@@ -14,9 +14,9 @@
   --bg:light-dark(#f7f8f7,#0c0e0d);              /* fundo da página */
   --ink:light-dark(#101512,#eef2f0);             /* texto principal */
   --mute:light-dark(#626c66,#98a29c);            /* texto secundário, rótulos */
-  --act:light-dark(#0f7049,#6ee0a8);             /* ação e progresso (único acento) */
-  --on-act:light-dark(#fff,#062014);             /* texto sobre --act */
-  --soft:light-dark(#e5f3ec,#16301f);            /* fundo suave de destaque */
+  --act:light-dark(#1b6d71,#85ced1);             /* ação e progresso (único acento, Pantone 14-4812 Aqua Splash) */
+  --on-act:light-dark(#fff,#062022);             /* texto sobre --act */
+  --soft:light-dark(#e4f3f4,#143032);            /* fundo suave de destaque */
   --red:light-dark(#b3261e,#ff8f86);             /* ação destrutiva */
 
   /* ---------- Cor: superfícies (vidro) ---------- */
@@ -28,16 +28,16 @@
   --dialog-bg:light-dark(#ffffffd1,#1c1f1ed1);   /* fundo de diálogo */
   --segment-on:light-dark(#fff,#ffffff2e);       /* item ativo do controle segmentado */
   --check-line:light-dark(#3c3c4333,#ffffff33);  /* borda do botão de série não marcado */
-  --check-ink:light-dark(#3c3c4340,#ffffff40);   /* ícone do botão de série não marcado */
+  --check-ink:var(--mute);          /* ícone do botão de série não marcado */
   --scrim:#0007;                                 /* fundo atrás de diálogos */
 
   /* ---------- Cor: aviso flutuante (toast/cronômetro) ---------- */
   --toast-bg:light-dark(#101512cc,#f2f6f4d9);
   --toast-ink:light-dark(#fff,#101512);
-  --toast-act:light-dark(#7fe6b3,#0f7049);
+  --toast-act:light-dark(#85ced1,#1b6d71);
 
   /* ---------- Cor: aura do fundo ---------- */
-  --aura-1:light-dark(#a8ecca,#12513a);
+  --aura-1:light-dark(#b4e6e8,#12494d);
   --aura-2:light-dark(#b9dcff,#16345c);
   --aura-3:light-dark(#e6d5ff,#33235a);
 
@@ -127,9 +127,9 @@
   /* ---------- Efeitos ---------- */
   --glass:blur(24px) saturate(180%);
   --scrim-blur:blur(3px);
-  --shine:inset 0 1px 0 var(--edge),0 8px 30px light-dark(#1b3a2c14,#0000004d);
+  --shine:inset 0 1px 0 var(--edge),0 8px 30px light-dark(#1b383a14,#0000004d);
   --shadow-segment:0 2px 8px #0002;
-  --shadow-action:inset 0 1px 0 #ffffff59,0 6px 18px light-dark(#0f704940,#6ee0a826);
+  --shadow-action:inset 0 1px 0 #ffffff59,0 6px 18px light-dark(#1b6d7140,#85ced126);
   --shadow-float:0 10px 30px #0003;
 
   /* ---------- Movimento ---------- */

@@ -6,3 +6,6 @@ dist/
 
 .env
 .env.*
+
+# banco pessoal de questões (conteúdo de provas)
+banco-questoes.json

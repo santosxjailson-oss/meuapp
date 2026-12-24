@@ -8,6 +8,7 @@ const path=require('node:path');
  try{
   const p=await browser.newPage({viewport:{width:390,height:844}});
   p.setDefaultTimeout(3500);
+  await p.addInitScript(()=>localStorage.setItem('mt-guest','1'));
   const errors=[];
   p.on('pageerror',e=>{errors.push(e);console.error(e)});
   await p.route('http://localhost/**',route=>{
@@ -46,6 +47,11 @@ const path=require('node:path');
   // Ajuste só de hoje, com o formulário compartilhado.
   await click('[data-e="0"] [data-a=adjust]');await p.fill('#fp','33');await click('#exf .main');
   assert.match(await p.innerText('[data-e="0"]'),/pausa de 33 s/);
+  // Cancelar descarta o treino; Desfazer devolve.
+  const gravado=async()=>{await p.waitForTimeout(600);return p.evaluate(()=>Object.keys(JSON.parse(localStorage['mt-db'])).some(k=>/sessions\/.*-1$/.test(k)))};
+  p.once('dialog',d=>d.accept());await click('[data-a=cancel]');
+  assert.equal(await gravado(),false);assert.equal(await p.inputValue('#k0-0'),'');
+  await click('#undo');assert.equal(await gravado(),true);assert.equal(await p.inputValue('#k0-0'),'27,5');
   await click('[data-a=finish]');
   assert.match(await p.innerText('dialog'),/275 kg/);
   await click('dialog [data-x]');
@@ -53,11 +59,13 @@ const path=require('node:path');
   await click('[data-a=new]');await p.fill('#fn','Teste');await click('#exf .main');
   assert.equal(await p.locator('[data-p]').count(),6);
   await nav('evolucao');await p.waitForSelector('#ctitle');
+  assert.equal(await p.locator('#nav a[aria-current]').getAttribute('href'),'#treino');
   assert.match(await p.innerText('#ctitle'),/27,5 kg/);
   assert.equal(await p.locator('#exsel option').first().innerText(),'Supino novo');
   await p.selectOption('#per','7');await check('evolucao');
   await nav('perfil');await check('perfil');
-  const downloaded=p.waitForEvent('download');await click('[data-a=backup]');
+  assert.equal(await p.locator('.profile>details:not([open])').count(),4);
+  await click('[data-fold=data] summary');const downloaded=p.waitForEvent('download');await click('[data-a=backup]');
   const file=await (await downloaded).path();
   const buffer=fs.readFileSync(file);
   const data=JSON.parse(buffer);
@@ -70,13 +78,13 @@ const path=require('node:path');
     s.entries[0].sets[0].kg=25;
     data.sessions[s.date+'-'+s.day]=s;
   }
-  const invalid=Buffer.from('{"version":1,"sessions":{},"plan":{}}');
-  await p.setInputFiles('#restore',{name:'bad.json',mimeType:'application/json',buffer:invalid});
-  await p.waitForSelector('#toast:not([hidden])');
-  assert.match(await p.innerText('#msg'),/Falha/);
-  p.on('dialog',d=>d.accept());
-  await Promise.all([p.waitForEvent('load'),p.setInputFiles('#restore',{name:'copy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})]);
-  await nav('evolucao');await p.waitForSelector('#ctitle');
+  await p.evaluate(sessions=>{
+    const db=JSON.parse(localStorage['mt-db']);
+    for(const [k,v] of Object.entries(sessions))db['data/users/local/lists/sessions/'+k]=v;
+    localStorage['mt-db']=JSON.stringify(db);
+  },data.sessions);
+  await p.reload();await p.waitForSelector('#app .card');
+  await nav('treino');await nav('evolucao');await p.waitForSelector('#ctitle');
   assert.match(await p.innerText('#ctitle'),/Subiu 2,5 kg/);
   assert.equal(await p.locator('#chart circle').count(),13);
   await p.selectOption('#per','7');

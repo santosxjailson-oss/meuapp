@@ -4,7 +4,7 @@ import { $, CHECK, D, ORD, app, br, clone, cur, date, day, days, dlg, dm, esc, i
 import { put } from './storage.js';
 import { begin, exKey, openEx, sessionBar } from './workout.js';
 import { bindPicker, figure, picker, plain } from './imagens.js';
-import { aiButton, aiConfig, aiExercise, aiReadPlan, aiRound, reuse } from './ai.js';
+import { aiButton, aiConfig, aiExercise, aiTo, aiReadPlan, aiRound, reuse } from './ai.js';
 /* módulo de treino: execução do dia e ficha */
 export const blank=n=>Array.from({length:n},()=>({kg:'',reps:'',done:false}));
 export const fromPlan=p=>({group:muscle(p),id:p.id,name:p.name,reps:p.reps,rest:p.rest,alt:!!p.alt,tip:p.tip||'',img:p.img||'',sets:blank(p.sets)});
@@ -19,8 +19,8 @@ export function open_(){
 export const saveCur=()=>{const k=cur.date+'-'+cur.day;cur.snapshotVersion=1;put('sessions/'+k,cur);sess[k]=clone(cur)};
 function last(e){for(const s of sorted())if(s.date<cur.date){const x=s.entries.find(y=>(sameEx(y,e))&&y.sets.some(z=>z.done));if(x)return{date:s.date,sets:x.sets.filter(z=>z.done)}}}
 export const frac=()=>{let a=0,b=0;cur.entries.forEach(e=>e.sets.forEach(s=>{b++;s.done&&a++}));return b?a/b*100:0};
-// Treino é um módulo só, com dois modos: treinar o dia e montar a ficha.
-const modes=()=>`<nav class="days" aria-label="Modo de treino">${[['treino','Treinar'],['ficha','Minha ficha']].map(([v,t])=>`<a href="#${v}"${view===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
+// Treino é um módulo só, com três modos: treinar o dia, montar a ficha e ver a evolução.
+export const modes=()=>`<nav class="days" aria-label="Modo de treino">${[['treino','Treinar'],['ficha','Minha ficha'],['evolucao','Evolução']].map(([v,t])=>`<a href="#${v}"${view===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
 export function treino(){
   const s=sess[key()];
   if(!items(day).length&&!(fixed(s)&&(real(s)||s.entries.length))){
@@ -29,12 +29,12 @@ export function treino(){
     return shell('Treino','',modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a><button class="btn" data-a="add">Treinar avulso</button></div>`);
   }
   open_();
-  return shell(D[day],`<label>Data<input type="date" id="date" value="${esc(cur.date)}" max="${today()}"></label>`,modes()+days(ORD)+`<div class="prog" role="progressbar" aria-label="Séries feitas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac())}"><i id="prog" style="width:${frac()}%"></i></div>`,
+  return shell(D[day],`<label>Data<input type="date" id="date" value="${esc(cur.date)}" max="${today()}"></label>`,modes()+days(ORD),
   `${sessionBar()}<div class="grid">${cur.entries.map(card).join('')}</div>
   ${cur.finished?'':'<button class="btn" data-a="add">Adicionar exercício</button>'}
   <section class="card end"><h2>Fechamento</h2><div class="two"><label>Cardio (min)<input id="cardio" data-f="cardio" inputmode="numeric" maxlength="3" value="${esc(cur.cardio)}"></label><label>Esforço<select id="effort" data-f="effort"><option value="">Escolher</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${String(cur.effort)===String(n)?'selected':''}>${n}</option>`).join('')}</select></label></div>
   <label>Observações<textarea id="note" data-f="note" maxlength="1000" placeholder="Desconforto, energia, ajustes">${esc(cur.note)}</textarea></label>
-  <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':'<button class="btn main" data-a="finish">Concluir treino</button>'}</div></section>`);
+  <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':`<button class="btn main" data-a="finish">Concluir treino</button><button class="btn red" data-a="cancel" ${cur.startedAt||cur.duration?'':'hidden'}>Cancelar treino</button>`}</div></section>`);
 }
 export function card(e,i){
   const l=last(e),t=top_(e),up=l&&!sec(e)&&t&&l.sets.some(s=>num(s.kg))&&l.sets.length>=e.sets.length&&l.sets.every(s=>num(s.reps)>=t),pair=e.alt?cur.entries.filter(x=>x.alt&&x!==e).map(x=>x.name):[];
@@ -82,7 +82,7 @@ function planDays(out){
 }
 export function importPlan(){
   const key=aiConfig().key;
-  dlg.innerHTML=`<form method="dialog" id="pf"><h2>Importar ficha</h2><label>Texto da ficha<textarea id="pimp" rows="8" maxlength="30000" placeholder="Segunda&#10;Supino reto 4x8-12 90s&#10;Remada baixa 3x10"></textarea></label>${key?'<button class="btn" type="button" id="pai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado e os nomes dos seus exercícios são enviados à OpenAI.</p>':'<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="pprev" role="status"></div><label class="chk"><input type="checkbox" id="prep" checked>Substituir os exercícios dos dias importados</label><div class="row"><button class="btn main" type="submit" id="pgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
+  dlg.innerHTML=`<form method="dialog" id="pf"><h2>Importar ficha</h2><label>Texto da ficha<textarea id="pimp" rows="8" maxlength="30000" placeholder="Segunda&#10;Supino reto 4x8-12 90s&#10;Remada baixa 3x10"></textarea></label>${key?'<button class="btn" type="button" id="pai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado e os nomes dos seus exercícios são enviados '+aiTo()+'.</p>':'<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="pprev" role="status"></div><label class="chk"><input type="checkbox" id="prep" checked>Substituir os exercícios dos dias importados</label><div class="row"><button class="btn main" type="submit" id="pgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
   let found=[];
   const preview=(days,note='')=>{
     found=days;$('pgo').disabled=!days.length;
