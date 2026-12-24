@@ -31,7 +31,7 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 | Imagens | `imageOf()`: escolha do usuário (`img`), nome conhecido e, por fim, achado da IA em `mt-images` (fora do backup). Sem correspondência e com chave salva, a IA procura no Free Exercise DB e depois no Wikimedia Commons (com autor e licença). O desenho do músculo é próprio, em `muscleMap()`. No cartão, tudo fica em "Ver execução", recolhido; as duas fotos alternam como animação (lado a lado com movimento reduzido) |
 | `ai.js` | IA da OpenAI (API Responses, `gpt-6-luna`) ou do Claude (API Messages, `claude-opus-5-6`): o provedor sai do começo da chave (`sk-ant-` é Claude), então há uma chave por vez e a sincronização não muda. Ao salvar, a chave é conferida no provedor: recusada (401, 403, 404) não é salva; sem resposta, é salva com aviso. Com chave salva, o card mostra só o provedor e o fim dela, com "Trocar" e "Apagar" (com Desfazer); chave em Perfil (`mt-ai`, fora do backup), "Montar com IA" em Minha ficha e em Dieta → Plano, prévia, Aplicar e Desfazer. "Importar ficha" (Minha ficha, em `treino.js`) lê dia da semana + "nome 4x8-12 90s" sem IA; "Organizar com IA" aceita texto livre. Em "Importar dieta", "Organizar com IA" estrutura o texto colado (quantidade, unidade, peso da medida, calorias, opções). A chamada sai direto do navegador: antes de publicar para outras pessoas, mover a chave para um servidor |
 | `workout.js` | Cronômetro do treino, substituições, resumo, som, vibração e tela ligada. A duração exclui pausas |
-| `dashboard.js` | Início, perfil, calendário e indicadores. Recordes são aumentos da maior carga anterior; a meta semanal é a quantidade de dias da ficha. No destaque do Início, iniciar ou continuar (treino e estudo) é um botão de play ao lado do título |
+| `dashboard.js` | Início, perfil, calendário e indicadores. Recordes são aumentos da maior carga anterior; a meta semanal é a quantidade de dias da ficha. No destaque do Início e no do Estudo, iniciar ou continuar é um botão de play ao lado do título. O estudo tem dois blocos fixos abaixo, "Questões do dia" (matéria e tópico do ciclo) e "Revisão" (questões e cartões vencidos), ambos levando a `#estudo` |
 | `dieta.js` | Aba Dieta: diário, plano, alimentos, metas e cálculo. Expõe `criarDieta(api)`, chamado em `app.js` |
 | `estudo.js` | Aba Estudo (`#estudo`): tela, sessão, cronômetro e chamadas à IA |
 | `ciclo.js` | Regras do Estudo sem tela: plano pronto (`BASE`), fila com peso, revisão, regra dos 70% e validação de questão. Fora da corrente de módulos |
@@ -67,7 +67,7 @@ A ordem de execução é `storage` → `dashboard` → `dieta` → `app` → `im
 
 ## Dados
 
-Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminhos `data/users/local/lists/...`, e `mt-profile` guarda as preferências.
+Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminhos `data/users/local/lists/...`, e `mt-profile` guarda as preferências (inclusive `theme`: `light`, `dark` ou vazio para seguir o sistema, alternado pelo botão ao lado da logo: sistema, claro, escuro).
 
 **`plan/<dia>`**
 
@@ -117,7 +117,7 @@ A cópia em JSON inclui `study`.
 
 1. Cada matéria aparece no ciclo `weight` vezes por volta; inglês tem peso 1 e sempre está no plano montado pela IA.
 2. Questão errada volta em 1 dia; acertando as revisões, em 7 e 30 dias, e sai.
-   Flashcard é diferente: todo cartão novo entra na fila para o dia seguinte (`newCard`) e segue a mesma sequência; ao sair da fila continua em "Meus cartões". A revisão de cartões não gera `log-` nem conta tempo.
+   Flashcard é diferente: todo cartão novo entra na fila para o dia seguinte (`newCard`) e segue a mesma sequência; ao sair da fila continua guardado. "Meus cartões" mostra só o total e os botões de criar e importar, sem listar os cartões (não há edição nem exclusão avulsa). A revisão de cartões não gera `log-` nem conta tempo.
 3. A IA só é chamada depois de um toque; a resposta passa por `question()` ou `clean()` e por `esc()`. As questões são marcadas como geradas por IA.
 4. O ciclo avança ao concluir o bloco. Um bloco conta no máximo 3 horas (meta mostrada: 50 min, inglês 15). Sair de `#estudo` ou ocultar a página pausa o cronômetro; voltar retoma.
 5. Sem chave de IA, o que já foi salvo continua disponível, e cada tópico do plano pronto tem um resumo base em `resumos.json` (`{ <tópico>: { what, rules, examples, traps, fontes: [{nome,url}] } }`, escrito por IA, com link para conferência). Ele é só leitura, nunca vai para `mt-db`; o resumo salvo em `study/sum-<tópico>` vale mais, e com base a IA só gera resumo se a pessoa tocar em "Gerar com IA".
@@ -125,7 +125,7 @@ A cópia em JSON inclui `study`.
 7. Uma questão por tela, em blocos de 5 (os números no topo mostram o estado e permitem voltar). Nada é revelado nem gravado antes de "Corrigir"; "Corrigir agora" corrige só as já respondidas, sem fechar o bloco. "Não sei" conta como erro. Depois de corrigir, "Perguntar ao tutor" abre uma conversa sobre a questão (não fica salva).
 8. O bloco do ciclo tem 10 questões. Se o último bloco concluído de um tópico ficou abaixo de 70% (`needsReview`), a matéria repete esse tópico com um reforço de 5; o reforço pedido no fim do bloco não avança o ciclo. A geração envia à IA os enunciados errados do tópico.
 9. Com uma banca escolhida, o bloco do ciclo só usa e gera questões dela (e avança o ciclo normalmente), e o caderno é filtrado por ela. Com chave de IA, o caderno também oferece "Treinar" em cada matéria: é um bloco do ciclo, e a matéria treinada fora da vez é descontada quando a vez chegar. A revisão do dia, a semana e o painel usam todas. Questões sem `banca` aparecem em "Sem banca"; o desempenho é pela última resposta (`score`).
-10. Painel (`progress`, ciclo.js): o acerto é o da última resposta; a evolução (8 últimas semanas por disciplina, 6 últimos blocos por tópico) vem dos blocos concluídos com respostas. Revisão e caderno não têm tópico no registro e ficam fora da evolução e do tempo por tópico (o tempo total os inclui). Tópicos fora do plano aparecem em "Outras". No topo, "Precisa de reforço" lista os tópicos abaixo de 70%, com "Treinar" (reforço de 5). Na disciplina, os tópicos iniciados têm linha própria e os demais aparecem juntos como botões. Abrir o painel não grava nada.
+10. Painel (`progress`, ciclo.js): o acerto é o da última resposta; a evolução (8 últimas semanas por disciplina, 6 últimos blocos por tópico) vem dos blocos concluídos com respostas. Revisão e caderno não têm tópico no registro e ficam fora da evolução e do tempo por tópico (o tempo total os inclui). Tópicos fora do plano aparecem em "Outras". No topo, "Precisa de reforço" lista os tópicos abaixo de 70%, com "Treinar" (reforço de 5). Na disciplina, os tópicos iniciados têm linha própria e os demais aparecem juntos como botões. Cada tópico se preenche de aqua (`--progress-fill`, sem número) conforme a fração das questões salvas dele que já foram respondidas. Abrir o painel não grava nada.
 
 ## Nuvem
 
@@ -183,7 +183,7 @@ Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 20
 
 ## Interface
 
-- Estética de vidro do iOS: fundo com cor suave e duas ondas no rodapé, mais altas à direita (verde e azul-água), que deslizam devagar e param com "reduzir movimento", superfícies translúcidas com desfoque, cantos arredondados e azul-água (Pantone 14-4812 Aqua Splash) só em ações e progresso (botão principal na cor pura, `--cta-bg`, com texto escuro; é a cor Pantone do ano 2027). Verde da logo (`--ok`) só em concluído: série marcada, exercício completo e linha do tempo. No tema escuro a logo do cabeçalho e do menu tem fundo branco (`--logo-bg`). Temas claro e escuro.
+- Estética de vidro do iOS: fundo com cor suave e duas ondas no rodapé, mais altas à direita (verde e azul-água), que deslizam devagar e param com "reduzir movimento", superfícies translúcidas com desfoque, cantos arredondados e azul-água (Pantone 14-4812 Aqua Splash) só em ações e progresso (botão principal na cor pura, `--cta-bg`, com texto escuro; é a cor Pantone do ano 2027). Verde da logo (`--ok`) só em concluído: série marcada, exercício completo e linha do tempo. No tema escuro a logo do cabeçalho e do menu vira uma silhueta branca, sem fundo (`--logo-filter`). Temas claro e escuro.
 - Prioridade para o celular, entrada rápida e poucos campos obrigatórios.
 - No máximo três cards por linha no desktop e dois no celular.
 - Sem ícones decorativos, emojis, contadores ou subtítulos redundantes.

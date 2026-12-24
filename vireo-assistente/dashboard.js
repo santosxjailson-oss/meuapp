@@ -64,14 +64,18 @@ function agenda(study,diet){
   const list=[];
   if(active)list.push({title:'Continuar treino',when:active.date===today()?'':dm(active.date),detail:about+' · '+completed(s).length+(completed(s).length===1?' série feita':' séries feitas'),...launch('Continuar')});
   if(due)list.push({...due,now:true});
-  const toReview=[study.review&&n(study.review,'questão').replace('questãos','questões'),study.cards&&n(study.cards,'cartão').replace('cartãos','cartões')].filter(Boolean);
-  if(toReview.length)list.push({title:'Revisar',detail:toReview.join(' · ')+' para hoje',href:'#estudo',label:'Revisar'});
   if(!planned().length&&!active)list.push({title:'Monte sua ficha',detail:'Adicione os exercícios para começar',href:'#ficha',label:'Criar ficha'});
   else if(!active&&!restDay&&!s?.finished)list.push({title:'Treinar',detail:about,...launch('Iniciar treino')});
-  if(study.next)list.push({title:'Estudar '+study.next.subject,detail:study.next.topic,href:'#estudo',label:'Começar'});
   list.push(...meals.filter(m=>m!==due));
   if(!active&&restDay&&!s?.finished&&planned().length)list.push({title:'Descanso hoje',detail:'Próximo treino: '+D[dayId]+' · '+about,...launch('Ver próxima ficha')});
   return list;
+}
+// Blocos fixos do estudo no Início.
+function studyBlocks(study){
+  const count=(q,one,many)=>q&&q+' '+(q===1?one:many);
+  const review=[count(study.review,'questão','questões'),count(study.cards,'cartão','cartões')].filter(Boolean).join(' · ');
+  const block=(title,detail)=>`<a class="card" href="#estudo"><strong>${title}</strong><span class="mute">${esc(detail)}</span></a>`;
+  return `<section class="sec duo">${block('Questões do dia',study.next?study.next.subject+' · '+study.next.topic:'Bloco de hoje concluído')}${block('Revisão',review||'Nada para hoje')}</section>`;
 }
 export function inicio(study){
   const now=new Date(),diet=dieta.agenda(),[first,...rest]=agenda(study,diet);
@@ -83,16 +87,17 @@ export function inicio(study){
     return x.href?`<a href="${x.href}">${inner}</a>`:`<button ${x.attrs}>${inner}</button>`;
   };
   // o que se "inicia" vira botão de play ao lado do título; o resto continua com texto embaixo
-  const play=first&&['Iniciar treino','Continuar','Começar'].includes(first.label);
+  const play=first&&['Iniciar treino','Continuar'].includes(first.label);
   const head=first&&`<h2>${esc(first.title)}</h2><p>${esc(first.detail)}</p>`;
   const playBtn=()=>{const a=`class="btn main" aria-label="${first.label}" title="${first.label}"`;return first.href?`<a ${a} href="${first.href}">${ICON.play}</a>`:`<button ${a} ${first.attrs}>${ICON.play}</button>`};
   return `<div class="top"><div class="in"><p class="dateLine">${now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${greeting+(prefs.name?', '+esc(prefs.name):'')}</h1></div></div>
   <div class="body"><div class="in">
-  <section class="hero">${first?`<div class="eyebrow">${first.meal&&!first.now?(first.at>now.getHours()*60+now.getMinutes()?'Próxima refeição':'Refeição pendente'):'Agora'}${first.when?' · '+esc(first.when):''}</div>${play?`<div class="herorow"><div>${head}</div>${playBtn()}</div>`:`<h2>${esc(first.title)}</h2>
+  ${first||!(study.next||study.review||study.cards)?`<section class="hero">${first?`<div class="eyebrow">${first.meal&&!first.now?(first.at>now.getHours()*60+now.getMinutes()?'Próxima refeição':'Refeição pendente'):'Agora'}${first.when?' · '+esc(first.when):''}</div>${play?`<div class="herorow"><div>${head}</div>${playBtn()}</div>`:`<h2>${esc(first.title)}</h2>
     ${first.meal&&line?line:`<p>${esc(first.detail)}</p>`}
     <div class="${first.meal?'duo':''}">${act(first,'main')}${first.meal?'<button class="btn" data-a="dietplan">Ver plano</button>':''}</div>`}`
     :'<h2>Tudo feito por hoje</h2><p>Nada mais pendente.</p>'}
-  </section>
+  </section>`:''}
+  ${studyBlocks(study)}
   ${rest.length?`<section class="sec"><h2>Ainda hoje</h2><div class="card list">${rest.map(row).join('')}</div></section>`:''}
   ${first?.meal?'':line}
   </div></div>`;

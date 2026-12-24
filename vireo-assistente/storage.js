@@ -1,4 +1,5 @@
 import { $, clone, dieta, dlg, plan, ready, render, route, sess, setPlan, setReady, setSess, toast, today } from './app.js';
+import { icone } from './icones.js';
 // Mantém as chaves da versão anterior para abrir o histórico no mesmo endereço.
 export const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
 // `mem` é a cópia em memória de tudo o que está em mt-db. As gravações esperam
@@ -86,7 +87,25 @@ export async function connect(){
   }
   mem=data;loadRecords(data);
   prefs=JSON.parse(localStorage.getItem(settingsKey)||'{}')||{};
+  applyTheme();
   setReady(true);status('Salvo neste navegador');route();afterSave();
+}
+// Aparência: '' segue o sistema; 'light' e 'dark' forçam, inclusive a cor da barra do navegador.
+// O botão ao lado da logo passa de um modo ao próximo, na ordem de THEMES.
+const THEMES={'':['monitor','Sistema'],light:['sun','Claro'],dark:['moon','Escuro']};
+export const nextTheme=()=>{const ids=Object.keys(THEMES);return ids[(ids.indexOf(prefs.theme||'')+1)%ids.length]};
+export function applyTheme(){
+  const theme=Object.hasOwn(THEMES,prefs.theme||'')?prefs.theme||'':'';
+  const[name,label]=THEMES[theme];
+  for(const b of document.querySelectorAll('[data-theme-btn]')){
+    b.setAttribute('aria-label',b.title='Aparência: '+label);
+    icone(name).then(svg=>{if((prefs.theme||'')===theme)b.innerHTML=svg}).catch(()=>{b.textContent=label});
+  }
+  if(theme)document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme;
+  for(const meta of document.querySelectorAll('meta[name=theme-color]')){
+    meta.dataset.media??=meta.media;
+    meta.media=!theme?meta.dataset.media:meta.dataset.media.includes(theme)?'all':'not all';
+  }
 }
 export function backup(){
   const content=JSON.stringify({version:1,plan,sessions:sess,...dieta.stores,study},null,2);

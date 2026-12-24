@@ -13,15 +13,15 @@
   /* ---------- Cor: base ---------- */
   --bg:light-dark(#f7f8f7,#0c0e0d);              /* fundo da página */
   --ink:light-dark(#0f222b,#eef2f0);             /* texto principal */
-  --mute:light-dark(#59635d,#98a29c);            /* texto secundário, rótulos */
+  --mute:light-dark(#59635d,#adb6b1);            /* texto secundário, rótulos */
   --act:light-dark(#1b6d71,#85ced1);             /* ação e progresso (Aqua Splash escurecido no claro para ter contraste) */
   --on-act:light-dark(#fff,#062022);             /* texto sobre --act */
   --cta-bg:#85ced1;                              /* botão principal: Pantone 14-4812 Aqua Splash, cor do ano 2027 */
   --cta-ink:#062022;                             /* texto sobre --cta-bg */
   --ok:light-dark(#1c7a3a,#6fd58a);              /* concluído (verde da logo) */
   --on-ok:light-dark(#fff,#062022);              /* ícone sobre --ok */
-  --logo-bg:light-dark(transparent,#fff);        /* fundo atrás da logo: o caule some no escuro */
   --soft:light-dark(#e4f3f4,#143032);            /* fundo suave de destaque */
+  --progress-fill:light-dark(#85ced18c,#85ced14d); /* andamento do tópico: Aqua Splash a 55% no claro, 30% no escuro */
   --red:light-dark(#b3261e,#ff8f86);             /* ação destrutiva */
 
   /* ---------- Cor: superfícies (vidro) ---------- */
@@ -43,7 +43,7 @@
 
   /* ---------- Cor: aura do fundo ---------- */
   --aura-1:light-dark(#b4e6e8,#12494d);
-  --aura-2:light-dark(#b9dcff,#16345c);
+  --aura-2:light-dark(#b9dcff,#132a48);
   --aura-3:light-dark(#c9efd3,#15402a);
 
   /* ---------- Tipografia ---------- */
@@ -154,6 +154,11 @@
 
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+
+/* Logo: no escuro vira silhueta branca (o caule some no fundo escuro). filter não aceita light-dark(). */
+:root{--logo-filter:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--logo-filter:brightness(0) invert(1)}}
+:root[data-theme=dark]{--logo-filter:brightness(0) invert(1)}
 
 /* Sem transparência: quem pede no sistema, ou navegador sem desfoque, recebe superfícies sólidas. */
 @media(prefers-reduced-transparency:reduce){

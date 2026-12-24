@@ -1,7 +1,7 @@
 import './treino.js'; // ordem de execução: não remova
 import { ICON } from './icones.js';
 import { $, CHECK, D, app, clone, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
-import { prefs, put, settingsKey } from './storage.js';
+import { prefs, put, settingsKey, applyTheme, nextTheme } from './storage.js';
 import { blank, changePlan, frac, fromPlan, inPlan, keeping, open_, saveCur, scopeField } from './treino.js';
 import { clock, completed, elapsed, fmt, metrics, muscle, sameEx, volume, prefsHint } from './dashboard.js';
 let audio,lock,requesting=false,wakeWarned=false;
@@ -123,6 +123,12 @@ export function launch(key){
   if(!s?.finished&&(s?.startedAt||s?.duration||items(new Date().getDay()).length))begin();
   location.hash='treino';
 }
+document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-theme-btn]'))return;
+  prefs.theme=nextTheme();
+  try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{toast('Não foi possível salvar as preferências.')}
+  applyTheme();
+});
 app.addEventListener('change',event=>{
   const t=event.target;
   if(t.dataset.pref||t.id==='username'){

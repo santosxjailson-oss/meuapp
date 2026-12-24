@@ -210,16 +210,15 @@ let rc=null; // revisão em andamento: { ids, i, show }
 const topicSelect=current=>`<label>Tópico<select name="topic">${current&&!subjectOf(current)?`<option value="${esc(current)}" selected>${esc(topicName(current))}</option>`:''}${studyPlan().subjects.map(sub=>`<optgroup label="${esc(sub.name)}">${sub.topics.map(t=>`<option value="${esc(t.id)}"${t.id===current?' selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 const kindSelect=current=>`<label>Tipo<select name="type">${Object.entries(KINDS).map(([id,name])=>`<option value="${id}"${id===current?' selected':''}>${name}</option>`).join('')}</select></label>`;
 const formEnd=label=>`<p role="alert"></p><div class="row"><button class="btn main">${label}</button><button class="btn" type="button" data-x>Cancelar</button></div>`;
-function cardDialog(id){
-  const c=id&&study[id];
-  dlg.innerHTML=`<form class="stk" id="cardf"><h2>${c?'Editar cartão':'Novo cartão'}</h2>${topicSelect(c?.topic)}${kindSelect(c?.type)}<label>Frente<textarea name="front" rows="3" maxlength="500" required>${esc(c?.front||'')}</textarea></label><label>Verso (inclua a fonte, como o artigo)<textarea name="back" rows="4" maxlength="1500" required>${esc(c?.back||'')}</textarea></label>${formEnd('Salvar')}</form>`;
+function cardDialog(){
+  dlg.innerHTML=`<form class="stk" id="cardf"><h2>Novo cartão</h2>${topicSelect()}${kindSelect()}<label>Frente<textarea name="front" rows="3" maxlength="500" required></textarea></label><label>Verso (inclua a fonte, como o artigo)<textarea name="back" rows="4" maxlength="1500" required></textarea></label>${formEnd('Salvar')}</form>`;
   const form=$('cardf');
   form.onsubmit=ev=>{
     ev.preventDefault();
     const data=Object.fromEntries(new FormData(form));
     data.front=data.front.trim();data.back=data.back.trim();
     if(!data.topic||!data.front||!data.back){form.querySelector('[role=alert]').textContent='Preencha o tópico, a frente e o verso.';return}
-    if(c)save(id,{...study[id],...data});else save('c-'+uid(),newCard(data,today()));
+    save('c-'+uid(),newCard(data,today()));
     dlg.close();render();
   };
   dlg.showModal();
@@ -249,9 +248,7 @@ function cardImport(){
   dlg.showModal();
 }
 function cardList(){
-  const list=cards().sort((a,b)=>topicName(a.topic).localeCompare(topicName(b.topic)));
-  const row=c=>`<div class="wrap"><span class="t"><strong>${esc(c.front)}</strong><span class="mute">${esc(topicName(c.topic))} · ${KINDS[c.type]||''}</span></span><button class="btn" data-st="editcard" data-id="${esc(c.id)}">Editar</button><button class="btn" data-st="delcard" data-id="${esc(c.id)}">Excluir</button></div>`;
-  return fold('cartoes','Meus cartões',`<span class="mute">${list.length}</span>`,`${list.length?`<div class="list nested">${list.map(row).join('')}</div>`:'<p class="mute">Cartões de lei seca, prazos e exceções. Voltam em 1, 7 e 30 dias.</p>'}<div class="row"><button class="btn" data-st="newcard">Novo cartão</button><button class="btn" data-st="importcards">Importar</button></div>`);
+  return fold('cartoes','Meus cartões',`<span class="mute">${cards().length}</span>`,'<p class="mute">Cartões de lei seca, prazos e exceções. Voltam em 1, 7 e 30 dias.</p><div class="row"><button class="btn" data-st="newcard">Novo cartão</button><button class="btn" data-st="importcards">Importar</button></div>');
 }
 function cardScreen(){
   const c=study[rc.ids[rc.i]],main=(label,a,extra='')=>`<button class="btn${extra} wide" data-st="${a}">${label}</button>`;
@@ -296,7 +293,7 @@ function home(){
   const orphans=Q.filter(q=>!subjectOf(q.topic)&&ofBanca(q,selected())),active=rows.filter(r=>r.secs||r.rate);
   const book=[...rows,{sub:{id:'',name:'Outras'},mine:orphans,wrong:orphans.filter(q=>q.last===false)}].filter(r=>r.mine.length||train&&r.sub.id);
   return shell('Estudo','',views(),`<div class="study">
-  ${next?`<section class="hero"><p class="eyebrow">${next.weak?'Reforço · abaixo de 70%':'Próximo no ciclo'}</p><h2>${esc(next.subject.name)}</h2><p>${esc(next.topic.name)}</p><button class="btn main wide" data-st="start">Começar</button></section>`:'<div class="card empty"><h2>Plano sem tópicos</h2><p>Monte outro plano com IA.</p></div>'}
+  ${next?`<section class="hero"><p class="eyebrow">${next.weak?'Reforço · abaixo de 70%':'Próximo no ciclo'}</p><div class="herorow"><div><h2>${esc(next.subject.name)}</h2><p>${esc(next.topic.name)}</p></div><button class="btn main" data-st="start" aria-label="Começar" title="Começar">${ICON.play}</button></div></section>`:'<div class="card empty"><h2>Plano sem tópicos</h2><p>Monte outro plano com IA.</p></div>'}
   ${bancas().length?`<label>Banca das questões<select id="sbanca"><option value="">Qualquer banca</option>${bancas().map(b=>`<option value="${esc(b.id)}"${b.id===selected()?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`:''}
   ${review.length||flash?`<section class="card study"><h2>Revisar hoje</h2><p class="mute">${[review.length&&review.length+(review.length>1?' questões':' questão'),flash&&flash+(flash>1?' cartões':' cartão')].filter(Boolean).join(' · ')}</p>${review.length?'<button class="btn wide" data-st="review">Revisar questões</button>':''}${flash?'<button class="btn wide" data-st="cards">Revisar cartões</button>':''}</section>`:''}
   <section class="card study"><h2>Semana · ${minutes(week.reduce((n,l)=>n+l.secs,0))}</h2>${active.length?`<div class="list nested">${active.map(r=>`<div><span class="t">${esc(r.sub.name)}<br><span class="mute">${r.rate||'Sem respostas'}</span></span><span class="mute">${minutes(r.secs)}</span></div>`).join('')}</div>`:'<p class="mute">O tempo e o acerto por matéria aparecem aqui.</p>'}</section>
@@ -314,22 +311,26 @@ const hits=r=>r.total?r.right+' de '+r.total+' · '+share(r)+'%':'Sem respostas'
 function panelScreen(){
   const plan=studyPlan(),rows=progress(plan.subjects,questions(),logs()),mine=rows.filter(r=>r.subject.id);
   const topics=mine.flatMap(r=>r.topics);
-  const topic=t=>`<div class="divided"><p><strong>${esc(t.topic.name)}</strong><br><span class="mute">${t.weak?'Reforço · abaixo de 70%':t.blocks.length?'Em dia':'Iniciado, sem bloco concluído'} · ${hits(t.rate)} · ${minutes(t.secs)}</span>${t.blocks.length?`<br><span class="mute">Últimos blocos: ${t.blocks.slice(-6).map(l=>share(l)+'%').join(' → ')}</span>`:''}</p><button class="link" data-st="topic" data-id="${esc(t.topic.id)}" aria-label="Estudar ${esc(t.topic.name)}">Estudar</button></div>`;
-  const chip=t=>`<button class="btn" data-st="topic" data-id="${esc(t.topic.id)}">${esc(t.topic.name)}</button>`;
-  const fresh=list=>list.length?`<div class="divided"><p class="mute">Não iniciados (${list.length}) · toque para estudar</p><div class="chips">${list.map(chip).join('')}</div></div>`:'';
+  // Preenchimento do tópico: questões salvas que já foram respondidas.
+  const saved=questions(),done=id=>{const list=saved.filter(q=>q.topic===id);return list.length?Math.round(list.filter(q=>q.n).length/list.length*100):0};
+  const fill=t=>`style="--done:${done(t.topic.id)}%"`;
+  const state=t=>{const n=done(t.topic.id);return n===100?', resolvido':n?', em andamento':''};
+  const topic=t=>`<div class="divided fill" ${fill(t)}><p><strong>${esc(t.topic.name)}</strong><br><span class="mute">${t.weak?'Reforço · abaixo de 70%':t.blocks.length?'Em dia':'Iniciado, sem bloco concluído'} · ${hits(t.rate)} · ${minutes(t.secs)}</span>${t.blocks.length?`<br><span class="mute">Últimos blocos: ${t.blocks.slice(-6).map(l=>share(l)+'%').join(' → ')}</span>`:''}</p><button class="link" data-st="topic" data-id="${esc(t.topic.id)}" aria-label="Estudar ${esc(t.topic.name)}">Estudar</button></div>`;
+  const chip=t=>`<button class="btn fill" ${fill(t)} aria-label="${esc(t.topic.name)+state(t)}" data-st="topic" data-id="${esc(t.topic.id)}">${esc(t.topic.name)}</button>`;
+  const fresh=list=>list.length?`<div class="divided"><div class="chips">${list.map(chip).join('')}</div></div>`:'';
   const weak=topics.filter(t=>t.weak);
   const hint=r=>{
     const started=r.topics.filter(t=>t.started).length,low=r.topics.filter(t=>t.weak).length;
-    if(r.subject.id&&!started)return r.topics.length+' tópicos';
+    if(r.subject.id&&!started)return'';
     return[r.subject.id&&started+' de '+r.topics.length,low&&low+' em reforço',r.rate.total&&share(r.rate)+'%'].filter(Boolean).join(' · ');
   };
   const block=r=>fold('painel-'+r.subject.id,esc(r.subject.name),`<span class="mute">${hint(r)}</span>`,
-    `<p class="mute">${r.subject.id?(r.subject.weight?'Peso '+r.subject.weight:'Fora do ciclo')+' · ':''}${hits(r.rate)} · ${minutes(r.secs)}</p>
+    `<p class="mute">${r.subject.id&&!r.subject.weight?'Fora do ciclo · ':''}${hits(r.rate)} · ${minutes(r.secs)}</p>
     ${r.rate.total?`<progress max="100" value="${share(r.rate)}" aria-label="Acerto em ${esc(r.subject.name)}"></progress>`:''}
     ${r.weeks.length?`<h3>Acerto nos blocos, por semana</h3>${r.weeks.slice(-8).map(w=>{const day=w.week.split('-').reverse().slice(0,2).join('/');return`<div class="distribution weekly"><span>${day}</span><progress max="100" value="${share(w)}" aria-label="Semana de ${day}: ${share(w)}% nos blocos"></progress><b>${share(w)}%</b></div>`}).join('')}`:''}
     ${r.topics.filter(t=>t.started).map(topic).join('')}${fresh(r.topics.filter(t=>!t.started))}`);
   return shell('Estudo','',views(),`<div class="study">
-  <div class="row"><p class="mute">${plan.concurso?'Concurso: '+esc(plan.concurso):'Plano geral'}</p>${aiButton('estudo')||needKey()}</div>
+  ${plan.concurso||aiButton('estudo')?`<div class="row">${plan.concurso?`<p class="mute">Concurso: ${esc(plan.concurso)}</p>`:''}${aiButton('estudo')}</div>`:''}
   ${metrics([['Tópicos iniciados',topics.filter(t=>t.started).length+' de '+topics.length],['Em reforço',weak.length],['Acerto',hits(score(questions()))],['Tempo de estudo',minutes(logs().reduce((n,l)=>n+l.secs,0))]])}
   ${weak.length?`<section class="card study"><h2>Precisa de reforço</h2><div class="list nested">${weak.map(t=>`<div><span class="t">${esc(t.topic.name)}<br><span class="mute">Último bloco: ${share(t.blocks.at(-1))}%</span></span><button class="btn" data-st="topic" data-id="${esc(t.topic.id)}" aria-label="Treinar ${esc(t.topic.name)}">Treinar</button></div>`).join('')}</div></section>`:''}
   <h2>Disciplinas</h2>
@@ -456,13 +457,7 @@ app.addEventListener('click',ev=>{
   else if(a==='guide')makeGuide(b.dataset.id);
   else if(a==='panel'||a==='closepanel')panel=a==='panel';
   else if(a==='newcard')return cardDialog();
-  else if(a==='editcard')return cardDialog(b.dataset.id);
   else if(a==='importcards')return cardImport();
-  else if(a==='delcard'){
-    const{id}=b.dataset,old=study[id];
-    if(!old)return;
-    save(id,null);toast('Cartão excluído',()=>{save(id,old);redraw()});
-  }
   else if(a==='cards'){const ids=dueCards().map(c=>c.id);if(ids.length)rc={ids,i:0,show:false}}
   else if(a==='endcards')rc=null;
   else if(a==='show'||a==='hit'||a==='miss'){
