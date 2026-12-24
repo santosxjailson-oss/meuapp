@@ -1,11 +1,13 @@
 # meuapp
 
-O app ativo é `vireo-assistente/`. Antes de mudar qualquer coisa nele, leia [vireo-assistente/HANDOFF.md](vireo-assistente/HANDOFF.md): o arquivo descreve dados, telas e as regras que devem ser mantidas. `treino24-android/` (Capacitor) e `arquivo/` são versões antigas; só mexa nelas se for pedido.
+O app ativo é `vireo-assistente/`. Antes de mudar qualquer coisa nele, leia [vireo-assistente/HANDOFF.md](vireo-assistente/HANDOFF.md): o arquivo descreve dados, telas e as regras que devem ser mantidas.
 
 ## Regras do vireo-assistente
 
 - Tudo em português do Brasil: interface, mensagens, commits e documentação.
-- HTML, CSS e JavaScript puro, sem dependências, sem build e sem frameworks.
+- HTML, CSS e JavaScript puro em módulos ES, sem frameworks. A única dependência é o Vite (build), na raiz.
+- O código também precisa rodar sem build (o site publicado serve a pasta direto): sem importar pacotes, CSS ou JSON no JS; arquivos de dados via `new URL('./x.json', import.meta.url)`.
+- Cada módulo começa importando o anterior para fixar a ordem de execução; não remova essa linha.
 - Os dados ficam no `localStorage` (`mt-db`, `mt-profile`, `mt-ai`, `mt-images`). Nunca limpe `mt-db` para atualizar a interface: `ficha.json` só é lida quando a chave não existe.
 - Não abra o app por `file://`; sirva a pasta por HTTP, sempre no mesmo endereço.
 - Texto do usuário passa por `esc()` antes de entrar no HTML.

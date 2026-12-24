@@ -1,3 +1,6 @@
+import './app.js'; // ordem de execução: não remova
+import { $, esc, norm } from './app.js';
+import { currentExercise, muscle } from './dashboard.js';
 /* Imagens do Free Exercise DB (https://github.com/yuhonas/free-exercise-db).
    O README do projeto avisa que as imagens não devem ser consideradas domínio público:
    elas são carregadas de lá, sem cópia neste repositório. Revise os direitos antes de publicar. */
@@ -30,8 +33,8 @@ const IMAGES=new Map([
   ['Dead bug','Dead_Bug'],
 ].map(([name,id,near])=>[name.toLowerCase(),[id,near]]));
 /* Desenhos do Workout Guide (https://github.com/bryllim/workout-guide), CC BY-SA 4.0: três quadros, traço branco. */
-const DRAW_BASE='https://cdn.jsdelivr.net/npm/@bryllim/workout-guide@1.0.0/';
-const DRAWINGS=new Map(Object.entries({
+export const DRAW_BASE='https://cdn.jsdelivr.net/npm/@bryllim/workout-guide@1.0.0/';
+export const DRAWINGS=new Map(Object.entries({
   'Supino reto com halteres':'dumbbell-bench-press','Supino inclinado com halteres':'incline-dumbbell-press',
   'Supino reto na máquina':'machine-chest-press','Supino inclinado na máquina':['machine-chest-press',true],
   'Crucifixo na máquina':'pec-deck','Remada baixa':'seated-row','Remada com peito apoiado':'chest-supported-row',
@@ -71,8 +74,8 @@ document.addEventListener('click',ev=>{
 });
 
 /* imagens achadas pela IA, por nome do exercício: {id} | {url,page,credit} | {none}; `draw` é o desenho */
-const FOUND_STORE='mt-images';
-const foundImages=()=>{try{return JSON.parse(localStorage.getItem(FOUND_STORE))||{}}catch{return{}}};
+export const FOUND_STORE='mt-images';
+export const foundImages=()=>{try{return JSON.parse(localStorage.getItem(FOUND_STORE))||{}}catch{return{}}};
 // Ordem: escolha do usuário, nome conhecido, achado da IA.
 function imageOf(e){
   const chosen=e.img||currentExercise(e)?.img;if(chosen)return{id:chosen};
@@ -102,7 +105,7 @@ function muscleMap(e){
 }
 /* começa recolhido; o que foi aberto continua aberto quando a tela é redesenhada */
 const openDemos=new Set();
-function figure(e){
+export function figure(e){
   const body=media(e),name=norm(e.name);if(!body)return'';
   return `<details class="demo" data-demo="${esc(name)}"${openDemos.has(name)?' open':''}><summary>${photos(e)||drawing(e)?'Ver execução':'Ver músculo trabalhado'}</summary><div class="demobody">${body}</div></details>`;
 }
@@ -112,19 +115,19 @@ document.addEventListener('toggle',ev=>{const name=ev.target.dataset?.demo;if(na
 const imgUrl=(id,i=0)=>IMG_BASE+encodeURIComponent(id)+'/'+i+'.jpg';
 const CATALOG_URL='https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/dist/exercises.json';
 let catalog;
-const loadCatalog=()=>catalog??=fetch(CATALOG_URL).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(err=>{catalog=null;throw err});
+export const loadCatalog=()=>catalog??=fetch(CATALOG_URL).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(err=>{catalog=null;throw err});
 // O catálogo é em inglês: cada termo em português vale por qualquer uma das traduções.
 const TERMS={curvada:'bent over|bent-over',curvado:'bent over|bent-over',bulgaro:'split squat',supino:'bench press|chest press',rosca:'curl',remada:'row',puxada:'pulldown',agachamento:'squat',terra:'deadlift',romeno:'romanian|stiff',elevacao:'raise|thrust|bridge',lateral:'lateral|side',frontal:'front',panturrilha:'calf|calves',ombro:'shoulder',ombros:'shoulder',peito:'chest',costas:'back|lats',perna:'leg',pernas:'leg',gluteo:'glute',gluteos:'glute',abdominal:'crunch|sit-up|abdominals',prancha:'plank',flexao:'push-up|pushup',fixa:'pull-up|chin',halter:'dumbbell',halteres:'dumbbell',barra:'barbell|bar',maquina:'machine|leverage',polia:'cable',cabo:'cable',inclinado:'incline',inclinada:'incline',declinado:'decline',sentado:'seated',sentada:'seated',pe:'standing',desenvolvimento:'shoulder press|military press',crucifixo:'fly|butterfly',afundo:'lunge',avanco:'lunge',extensora:'leg extension',flexora:'leg curl',encolhimento:'shrug',mergulho:'dip',paralelas:'dip',testa:'skull|lying triceps',martelo:'hammer',pelvica:'hip thrust|glute bridge',banco:'bench|box',elastico:'band',corda:'rope',unilateral:'one-arm|single'};
-const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function searchCatalog(list,query){
+export const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export function searchCatalog(list,query){
   const words=plain(query).split(/\s+/).filter(w=>w&&!['de','do','da','com','na','no','em','a','o','e','ate','levantamento','exercicio'].includes(w)).map(w=>(TERMS[w]||w).split('|'));
   if(!words.length)return[];
   const scored=list.map(x=>{const text=plain([x.name,x.equipment,...x.primaryMuscles].join(' '));return[words.filter(alts=>alts.some(a=>new RegExp('\\b'+a).test(text))).length,x]}).filter(s=>s[0]);
   const best=Math.max(0,...scored.map(s=>s[0]));
   return scored.filter(s=>s[0]===best).map(s=>s[1]).sort((a,b)=>a.name.length-b.name.length).slice(0,24);
 }
-const picker=id=>`<input type="hidden" id="fimg" value="${esc(id||'')}"><label>Imagem<input id="fimgq" type="search" autocomplete="off" placeholder="Buscar: supino, rosca, squat…"></label><div id="fimgcur"></div><div id="fimgres" class="imgres" aria-live="polite"></div>`;
-function bindPicker(){
+export const picker=id=>`<input type="hidden" id="fimg" value="${esc(id||'')}"><label>Imagem<input id="fimgq" type="search" autocomplete="off" placeholder="Buscar: supino, rosca, squat…"></label><div id="fimgcur"></div><div id="fimgres" class="imgres" aria-live="polite"></div>`;
+export function bindPicker(){
   const input=$('fimg'),search=$('fimgq'),list=$('fimgres');
   const show=()=>{$('fimgcur').innerHTML=input.value?`<div class="imgcur"><img src="${imgUrl(input.value)}" alt="Imagem escolhida"><button class="link" type="button">Voltar ao automático</button></div>`:'';const b=$('fimgcur').querySelector('button');if(b)b.onclick=()=>{input.value='';show()}};
   // Enter na busca não pode salvar o formulário.

@@ -1,9 +1,14 @@
+import './treino.js'; // ordem de execução: não remova
+import { $, D, app, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
+import { prefs, put, restore, settingsKey } from './storage.js';
+import { blank, changePlan, fromPlan, inPlan, keeping, open_, saveCur, scopeField } from './treino.js';
+import { clock, completed, elapsed, fmt, metrics, muscle, sameEx, volume } from './dashboard.js';
 let audio,lock,requesting=false,wakeWarned=false;
-function enableSound(){
+export function enableSound(){
   if(!prefs.sound||!window.AudioContext)return;
   try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
 }
-function signal(){
+export function signal(){
   if(prefs.vibration)navigator.vibrate?.([150,80,150]);
   if(prefs.sound&&audio?.state==='running'){
     const osc=audio.createOscillator(),gain=audio.createGain();
@@ -12,7 +17,7 @@ function signal(){
     osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.5);
   }
 }
-async function wake(){
+export async function wake(){
   const want=prefs.awake&&view==='treino'&&cur?.startedAt&&!document.hidden;
   if(!want){lock?.release();lock=null;return}
   if(lock||requesting||!navigator.wakeLock)return;
@@ -25,7 +30,7 @@ async function wake(){
   finally{requesting=false}
 }
 document.addEventListener('visibilitychange',wake);
-function begin(){
+export function begin(){
   if(cur.startedAt||cur.finished)return;
   const paused=[];
   for(const [key,s] of Object.entries(sess)){
@@ -37,15 +42,15 @@ function begin(){
   if(paused.length)toast((paused.length>1?'Cronômetros pausados: ':'Cronômetro pausado: ')+paused.join(', ')+'.');
   enableSound();cur.startedAt=Date.now();saveCur();wake();
 }
-function sessionBar(){
+export function sessionBar(){
   return `<div class="card session">
   <div><span class="mute">${cur.finished?'Duração':'Tempo de treino'}</span><strong id="duration">${cur.finished&&!cur.duration?'—':clock(elapsed(cur))}</strong></div>
   <button class="btn main" data-a="start" ${cur.finished?'hidden':''}>${cur.startedAt?'Pausar':cur.duration?'Retomar':'Iniciar treino'}</button>
   <button id="next" class="link" data-a="next"></button></div>`;
 }
 // Só o exercício atual fica aberto; um toque no nome abre ou fecha os outros.
-const openEx=new Map(),exKey=e=>cur.date+'-'+e.id;
-function highlight(){
+export const openEx=new Map(),exKey=e=>cur.date+'-'+e.id;
+export function highlight(){
   if(!$('next'))return wake();
   const index=cur.finished?-1:cur.entries.findIndex(e=>e.sets.some(s=>!s.done));
   app.querySelectorAll('.ex').forEach((c,i)=>{const e=cur.entries[i],open=openEx.get(exKey(e))??i===index;
@@ -57,7 +62,7 @@ function highlight(){
   if(cur.startedAt)startClock();
   wake();
 }
-function substitute(e){
+export function substitute(e){
   if(touched(e)){toast('Este exercício já tem registros. Use Adicionar exercício.');return}
   const options=Object.values(plan).flatMap(p=>p.items).filter(p=>!cur.entries.some(x=>sameEx(x,p)));
   dlg.innerHTML=`<form id="swap"><h2>Trocar exercício</h2>
@@ -87,18 +92,18 @@ function substitute(e){
   $('altName').oninput=()=>$('altName').setCustomValidity('');
   dlg.showModal();
 }
-function finish(){
+export function finish(){
   if(!completed(cur).length&&!num(cur.cardio)){toast('Conclua uma série ou registre o cardio.');return}
   cur.duration=elapsed(cur);cur.startedAt=null;cur.finished=true;saveCur();
-  restEnd=0;$('rest').hidden=true;render();
+  setRestEnd(0);$('rest').hidden=true;render();
   dlg.innerHTML=`<div class="stk"><h2>Treino concluído</h2>
     ${metrics([['Séries',completed(cur).length],['Volume',fmt(volume(cur))+' kg'],['Duração',cur.duration?clock(cur.duration):'—'],['Cardio',esc(cur.cardio||0)+' min']])}
     <button class="btn main" data-x>Fechar</button><a class="link" href="#evolucao" data-x>Ver evolução →</a></div>`;
   dlg.showModal();
 }
-function launch(key){
+export function launch(key){
   const s=sess[key];
-  day=Number(key.slice(-1));date=s?.date||null;cur=null;
+  setDay(Number(key.slice(-1)));setDate(s?.date||null);setCur(null);
   open_();
   if(!s?.finished&&(s?.startedAt||s?.duration||items(new Date().getDay()).length))begin();
   location.hash='treino';

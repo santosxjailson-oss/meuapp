@@ -1,9 +1,7 @@
 # meuapp
 
-| Pasta | O que é |
-|---|---|
-| `vireo-assistente/` | App web atual, com a aba Dieta. Detalhes em [HANDOFF.md](vireo-assistente/HANDOFF.md) |
-| `treino24-android/` | App Android anterior (Capacitor). Detalhes em [README.md](treino24-android/README.md) |
-| `arquivo/` | Versão antiga em um único arquivo, guardada para consulta |
+O app fica em `vireo-assistente/`. Detalhes em [HANDOFF.md](vireo-assistente/HANDOFF.md).
+
+Na raiz: `npm install`, depois `npm run dev` (porta 8765), `npm run build` (gera `dist/`) e `npm run preview`.
 
 O `index.html` da raiz só redireciona o GitHub Pages para `vireo-assistente/`.

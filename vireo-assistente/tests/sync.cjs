@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const code=['storage.js','cloud.js'].map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
+// Os módulos rodam juntos num contexto vm, sem import/export.
+const code=['storage.js','cloud.js'].map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/import\.meta\.url/g,"''"));
 const P='data/users/local/lists/';
 
 // Servidor falso: repete a regra do gatilho (o mais antigo não vence) e pagina em 1000.
@@ -27,7 +28,7 @@ function device(db={}){
   const el={addEventListener(){},open:false};
   const c={console,fetch,URL,Date,JSON,setTimeout:()=>0,clearTimeout(){},addEventListener(){},navigator:{},
     document:{addEventListener(){},activeElement:null},$:()=>null,app:el,dlg:el,view:'inicio',ready:true,plan:{},sess:{},
-    render(){},toast(){},clone:o=>JSON.parse(JSON.stringify(o)),dieta:{stores:{}},confirm:()=>true,location:{reload(){}},
+    render(){},toast(){},route(){},setPlan:v=>c.plan=v,setSess:v=>c.sess=v,setReady:v=>c.ready=v,clone:o=>JSON.parse(JSON.stringify(o)),dieta:{stores:{}},confirm:()=>true,location:{reload(){}},
     localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
   c.iso=()=>'';c.toD=()=>null;
   vm.createContext(c);code.forEach(s=>vm.runInContext(s,c));

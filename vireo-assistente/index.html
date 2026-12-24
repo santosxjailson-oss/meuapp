@@ -18,14 +18,7 @@
 <main id="app"><div class="top"><div class="in"><h1>Início</h1></div></div><div class="body"><div class="in"><div class="card empty" id="wait">Carregando seus treinos…</div></div></div></main>
 <div id="float"><div id="toast" role="status" hidden><span id="msg"></span><button id="undo">Desfazer</button></div><div id="rest" hidden><span id="time"></span><button data-t="-15">−15 s</button><button data-t="15">+15 s</button><button data-t="0">Pular</button></div></div>
 <dialog id="dlg"></dialog>
-<script defer src="storage.js"></script>
-<script defer src="dashboard.js"></script>
-<script defer src="dieta.js"></script>
-<script defer src="app.js"></script>
-<script defer src="imagens.js"></script>
-<script defer src="treino.js"></script>
-<script defer src="workout.js"></script>
-<script defer src="ai.js"></script>
-<script defer src="cloud.js"></script>
+<!-- cloud.js é o último: importa os demais na ordem certa. -->
+<script type="module" src="cloud.js"></script>
 </body>
 </html>

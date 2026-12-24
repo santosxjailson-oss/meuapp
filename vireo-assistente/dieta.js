@@ -1,3 +1,5 @@
+import './dashboard.js'; // ordem de execução: não remova
+import { aiButton, aiConfig, aiReadDiet, aiRound, amountOf } from './ai.js';
 /* Módulo Dieta do app Meu treino. Expõe window.criarDieta(api); quem chama é o app.js.
    Não depende de bibliotecas. Todo texto do usuário passa por esc() antes de virar HTML. */
 window.criarDieta = (api) => {
@@ -20,7 +22,7 @@ window.criarDieta = (api) => {
     [/^frango, peito, sem pele, (cozido|grelhado)/, { unidade: 100 }],
   ];
   // arquivo e sigla de cada tabela de composição (100 g: [nome, kcal, proteína, carboidrato, gordura])
-  const SOURCES = [['taco.json', 'TACO'], ['tbca.json', 'TBCA']];
+  const SOURCES = [[new URL('./taco.json', import.meta.url), 'TACO'], [new URL('./tbca.json', import.meta.url), 'TBCA']];
   const PLURAL = { unidade: 'unidades', fatia: 'fatias', colher: 'colheres', concha: 'conchas', copo: 'copos', dose: 'doses', 'porção': 'porções' };
   let tab = 'dia', date = null, log = null, taco = null, planDay = null;
   const viewing = new Map(); // opção exibida no Plano; não muda a opção que o Diário sugere

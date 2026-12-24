@@ -1,23 +1,29 @@
-const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
-const D=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],ORD=[1,2,3,4,5,6,0];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clone=o=>JSON.parse(JSON.stringify(o));
-const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date()),toD=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
-const dm=s=>String(s).slice(8,10)+'/'+String(s).slice(5,7),num=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isFinite(n)?n:null},br=n=>n==null||n===''?'':String(n).replace('.',',');
-const uid=()=>Math.random().toString(36).slice(2,10),norm=s=>String(s).trim().toLowerCase();
-const touched=e=>(e.sets||[]).some(s=>s.done||s.kg!==''||s.reps!==''),real=s=>s.startedAt||s.duration||s.finished||s.cardio||s.note||(s.entries||[]).some(touched);
-let view='treino',day=null,date=null,plan={},sess={},ready=false,cur=null,exSel='',per='90',undoFn=null,toastT=0,restEnd=0;
-const CHECK='<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 7.5 14 18 2"/></svg>';
+import './dieta.js'; // ordem de execução: não remova
+import { backup, connect, memo, put } from './storage.js';
+import { analytics, calendar, clock, compare, cutoff, elapsed, finished, inicio, monthOffset, perfil, setMonthOffset, titleOf } from './dashboard.js';
+import { addEx, adjust, card, editEx, ficha, frac, importPlan, saveCur, savePlan, train, treino } from './treino.js';
+import { begin, enableSound, exKey, finish, highlight, launch, openEx, signal, substitute, wake } from './workout.js';
+import { aiFindImages } from './ai.js';
+export const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
+export const D=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],ORD=[1,2,3,4,5,6,0];
+export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clone=o=>JSON.parse(JSON.stringify(o));
+export const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date()),toD=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+export const dm=s=>String(s).slice(8,10)+'/'+String(s).slice(5,7),num=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isFinite(n)?n:null},br=n=>n==null||n===''?'':String(n).replace('.',',');
+export const uid=()=>Math.random().toString(36).slice(2,10),norm=s=>String(s).trim().toLowerCase();
+export const touched=e=>(e.sets||[]).some(s=>s.done||s.kg!==''||s.reps!==''),real=s=>s.startedAt||s.duration||s.finished||s.cardio||s.note||(s.entries||[]).some(touched);
+export let view='treino',day=null,date=null,plan={},sess={},ready=false,cur=null,exSel='',per='90',undoFn=null,toastT=0,restEnd=0;
+export const CHECK='<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 7.5 14 18 2"/></svg>';
 
 /* dados */
-const items=d=>plan[d]?.items||[],key=()=>(date||today())+'-'+day;
-function pickDay(){const t=new Date().getDay();for(let i=0;i<7;i++)if(items((t+i)%7).length)return(t+i)%7;return t}
-const sorted=()=>memo.sorted??=Object.values(sess).filter(real).sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:(b.updatedAt||0)-(a.updatedAt||0));
-const sec=e=>/\d\s*s\b/.test(e.reps||''),top_=e=>{const m=String(e.reps||'').match(/\d+/g);return m?+m[m.length-1]:null};
+export const items=d=>plan[d]?.items||[],key=()=>(date||today())+'-'+day;
+export function pickDay(){const t=new Date().getDay();for(let i=0;i<7;i++)if(items((t+i)%7).length)return(t+i)%7;return t}
+export const sorted=()=>memo.sorted??=Object.values(sess).filter(real).sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:(b.updatedAt||0)-(a.updatedAt||0));
+export const sec=e=>/\d\s*s\b/.test(e.reps||''),top_=e=>{const m=String(e.reps||'').match(/\d+/g);return m?+m[m.length-1]:null};
 
 /* telas */
-const days=(list)=>`<div class="days" role="group" aria-label="Dia da semana">${list.map(d=>`<button data-day="${d}" aria-pressed="${d===day}" aria-label="${D[d]}">${DS[d]}</button>`).join('')}</div>`;
-const shell=(title,right,under,body)=>`<div class="top"><div class="in"><div class="head"><h1>${title}</h1>${right}</div>${under}</div></div><div class="body"><div class="in">${body}</div></div>`;
-function render(){
+export const days=(list)=>`<div class="days" role="group" aria-label="Dia da semana">${list.map(d=>`<button data-day="${d}" aria-pressed="${d===day}" aria-label="${D[d]}">${DS[d]}</button>`).join('')}</div>`;
+export const shell=(title,right,under,body)=>`<div class="top"><div class="in"><div class="head"><h1>${title}</h1>${right}</div>${under}</div></div><div class="body"><div class="in">${body}</div></div>`;
+export function render(){
   const main=view==='ficha'?'treino':view;
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
@@ -58,7 +64,7 @@ function draw(){
 let rw=0;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(ready&&view==='evolucao')draw()}});
 
 /* avisos e descanso */
-function toast(t,fn){$('msg').textContent=t;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000)}
+export function toast(t,fn){$('msg').textContent=t;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000)}
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.();undoFn=null};
 let alerted=false,clockId=0;
 const tick=()=>{if(!restEnd)return;const s=Math.ceil((restEnd-Date.now())/1000);if(s<=0&&s>=-8&&!alerted){signal();alerted=true}if(s<-8){restEnd=0;$('rest').hidden=true;return}$('time').textContent=s>0?Math.floor(s/60)+':'+pad(s%60):'Próxima série'};
@@ -69,12 +75,12 @@ function step(){
   if(running)$('duration').textContent=clock(elapsed(cur));
   if(!running&&!restEnd){clearInterval(clockId);clockId=0}
 }
-const startClock=()=>{clockId||=setInterval(step,250)};
+export const startClock=()=>{clockId||=setInterval(step,250)};
 const rest=n=>{if(!(n>0))return;enableSound();alerted=false;restEnd=Date.now()+n*1000;$('rest').hidden=false;tick();startClock()};
 $('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){restEnd=0;$('rest').hidden=true}else{alerted=false;restEnd=Math.max(Date.now(),Math.max(Date.now(),restEnd)+t*1000);tick()}};
 
 /* módulo de dieta */
-const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK});
+export const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK});
 
 /* ações */
 function see(k){
@@ -104,7 +110,7 @@ app.addEventListener('click',ev=>{
   else if(a==='train')train();
   else if(a==='importplan')importPlan();
   else if(a==='toggle'){const c=b.closest('.ex'),v=!c.classList.contains('open');v===c.classList.contains('current')?openEx.delete(exKey(e)):openEx.set(exKey(e),v);highlight()}
-  else if(a==='prevMonth'||a==='nextMonth'){monthOffset+=a==='nextMonth'?1:-1;$('month').innerHTML=calendar()}
+  else if(a==='prevMonth'||a==='nextMonth'){setMonthOffset(monthOffset+(a==='nextMonth'?1:-1));$('month').innerHTML=calendar()}
   else if(a==='calendar'){
     const matches=finished().filter(s=>s.date===b.dataset.date);
     if(matches.length===1)see(matches[0].date+'-'+matches[0].day);
@@ -138,7 +144,7 @@ app.addEventListener('change',ev=>{
   if(t.id==='date'&&t.value&&t.value<=today()){date=t.value===today()?null:t.value;day=toD(t.value).getDay();if(!items(day).length&&!sess[t.value+'-'+day])day=cur.day;cur=null;render()}
   else if(t.id==='exsel'){exSel=t.value;draw()}else if(t.id==='per'){per=t.value;render()}
 });
-const route=()=>{
+export const route=()=>{
   const h=location.hash.slice(1);
   view=['treino','ficha','dieta','evolucao','perfil'].includes(h)?h:'inicio';
   render();scrollTo(0,0)
@@ -148,3 +154,10 @@ addEventListener('DOMContentLoaded',()=>connect().catch(failLocal));
 function failLocal(){
   app.textContent='Não foi possível abrir os dados locais. Confira o armazenamento do navegador e abra o projeto pelo Live Preview.';
 }
+export const setPlan = v => (plan = v);
+export const setSess = v => (sess = v);
+export const setReady = v => (ready = v);
+export const setCur = v => (cur = v);
+export const setDay = v => (day = v);
+export const setDate = v => (date = v);
+export const setRestEnd = v => (restEnd = v);

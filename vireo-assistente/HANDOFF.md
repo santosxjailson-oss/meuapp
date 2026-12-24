@@ -4,7 +4,7 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 ## Estado atual
 
-- Página única em HTML, CSS e JavaScript puro, sem dependências nem build.
+- Página única em HTML, CSS e JavaScript puro (módulos ES). O Vite, na raiz do repositório, gera o `dist/`; o código também roda sem build.
 - Os dados ficam no `localStorage` do navegador. Com login em Perfil, são copiados para o Supabase e sincronizados entre aparelhos (ver Nuvem). Sem login, o app funciona como antes.
 - Publicado como site estático no Render: https://meu-treino-txnf.onrender.com (pasta `vireo-assistente`, atualiza a cada push na `main`).
 - A ficha inicial (`ficha.json`) só é lida se a chave `mt-db` ainda não existe. Não limpe os dados para atualizar a interface.
@@ -13,7 +13,9 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 | Arquivo | Conteúdo |
 |---|---|
-| `index.html` | Marcação |
+| `index.html` | Marcação. Carrega só `cloud.js`, que importa os demais |
+| `package.json` | Só declara os `.js` como módulos, para o `node --check` |
+| `../vite.config.mjs` | Build, saída em `dist/` e porta 8765 |
 | `tokens.css` | Tokens do design system: cores (claro e escuro), tipografia, espaço, raio, sombra, tamanhos, camadas e fallback sem vidro. Carregado antes de `style.css` |
 | `style.css` | Componentes e layout, só com tokens: celular primeiro, desktop a partir de 900 px |
 | `design-system.html` | Referência visual dos tokens e componentes, com troca de tema. Não é usada pelo app |
@@ -36,9 +38,13 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 ## Como rodar
 
-Abra `vireo-assistente/index.html` pelo Live Preview do VS Code, ou sirva esta pasta por HTTP. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
+Na raiz do repositório: `npm install` e `npm run dev` (http://localhost:8765). `npm run build` gera `dist/`; `npm run preview` serve o resultado. Também dá para servir esta pasta por HTTP sem build. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
 
 Testes, a partir de `vireo-assistente/`: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` (Playwright e Chromium). O Playwright não está instalado neste computador.
+
+### Módulos
+
+A ordem de execução é `storage` → `dashboard` → `dieta` → `app` → `imagens` → `treino` → `workout` → `ai` → `cloud`. Há dependências circulares, então a primeira linha de cada módulo importa o anterior; um módulo novo entra nessa corrente. Para alterar uma variável de outro módulo, use o `set…` exportado por ele. Arquivos de dados são lidos com `new URL('./x.json', import.meta.url)`.
 
 ## Telas
 

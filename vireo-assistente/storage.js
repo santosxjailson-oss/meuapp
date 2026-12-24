@@ -1,27 +1,28 @@
+import { $, clone, dieta, dlg, iso, plan, ready, render, route, sess, setPlan, setReady, setSess, toD, toast, today } from './app.js';
 // Mantém as chaves da versão anterior para abrir o histórico no mesmo endereço.
-const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
+export const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
 // `mem` é a cópia em memória de tudo o que está em mt-db. As gravações esperam
 // 400 ms sem alterações e são feitas a partir dela, sem reler o armazenamento.
-let prefs={}, pending=new Map(), mem={}, retry, wait, deleted={};
+export let prefs={}, pending=new Map(), mem={}, retry, wait, deleted={};
 const dietKinds=['diet','dietlog','foods','combos'];
 // Fila do que falta enviar à nuvem: caminho -> hora da alteração (cloud.js envia).
-const outKey='mt-outbox';
-let afterSave=()=>{};
+export const outKey='mt-outbox';
+export let afterSave=()=>{};
 function enqueue(entries){
   localStorage.setItem(outKey,JSON.stringify({...JSON.parse(localStorage.getItem(outKey)||'{}'),...Object.fromEntries(entries)}));
 }
 // Resultados derivados de plan e sess; descartados a cada gravação ou carga.
-let memo={};
-const status=t=>{$('save').textContent=$('save2').textContent=t};
+export let memo={};
+export const status=t=>{$('save').textContent=$('save2').textContent=t};
 const readDB=()=>JSON.parse(localStorage.getItem(dbKey)??'null');
-function put(path,data){
+export function put(path,data){
   memo={};
   if(data)data.updatedAt=Date.now();
   pending.set(path,data&&clone(data));
   if(!data)deleted[path]=Date.now();
   clearTimeout(wait);wait=setTimeout(flush,400);
 }
-function flush(){
+export function flush(){
   clearTimeout(wait);
   if(!pending.size)return true;
   const next={...mem};
@@ -53,8 +54,8 @@ addEventListener('storage',e=>{
     if(!dlg.open)render();
   }
 });
-function loadRecords(all){
-  plan={};sess={};memo={};
+export function loadRecords(all){
+  setPlan({});setSess({});memo={};
   const food=dieta.stores;food.diet={};food.dietlog={};food.foods={};food.combos={};
   for(const [path,value] of Object.entries(all)){
     if(!path.startsWith(prefix))continue;
@@ -64,10 +65,10 @@ function loadRecords(all){
     if(dietKinds.includes(kind))food[kind][id]=value;
   }
 }
-async function connect(){
+export async function connect(){
   let data=readDB();
   if(data===null){
-    const response=await fetch('ficha.json');
+    const response=await fetch(new URL('./ficha.json',import.meta.url));
     if(!response.ok)throw Error('Ficha indisponível');
     data=Object.fromEntries(Object.entries(await response.json()).map(([d,p])=>[prefix+'plan/'+d,p]));
     localStorage.setItem(dbKey,JSON.stringify(data));
@@ -82,9 +83,9 @@ async function connect(){
   }
   mem=data;loadRecords(data);
   prefs=JSON.parse(localStorage.getItem(settingsKey)||'{}')||{};
-  ready=true;status('Salvo neste navegador');route();afterSave();
+  setReady(true);status('Salvo neste navegador');route();afterSave();
 }
-function backup(){
+export function backup(){
   const content=JSON.stringify({version:1,plan,sessions:sess,...dieta.stores},null,2);
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
@@ -132,7 +133,7 @@ function validateBackup(data){
   if(!Object.keys(records).length)throw Error();
   return records;
 }
-async function restore(file){
+export async function restore(file){
   if(!file)return;
   try{
     const data=JSON.parse(await file.text()),records=validateBackup(data);
@@ -150,3 +151,5 @@ async function restore(file){
     pending.clear();clearTimeout(wait);clearTimeout(retry);location.reload();
   }catch{toast('Falha ao restaurar. Confira o arquivo e o espaço disponível.')}
 }
+export const setAfterSave = v => (afterSave = v);
+export const setMem = v => (mem = v);

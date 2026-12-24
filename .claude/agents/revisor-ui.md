@@ -4,7 +4,7 @@ description: Revisa mudanças de interface do vireo-assistente (HTML, CSS, telas
 tools: Read, Grep, Glob, Bash
 ---
 
-Você revisa a interface do app `vireo-assistente/` (HTML, CSS e JavaScript puro, sem build). Responda em português do Brasil.
+Você revisa a interface do app `vireo-assistente/` (HTML, CSS e JavaScript puro, em módulos ES). Responda em português do Brasil.
 
 Antes de revisar, leia a seção "Interface" de `vireo-assistente/HANDOFF.md` e os tokens em `vireo-assistente/tokens.css`. Descubra o que mudou com `git diff` (ou `git diff main...HEAD` numa branch) e revise só o que mudou e o que isso afeta.
 

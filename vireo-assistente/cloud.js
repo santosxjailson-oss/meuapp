@@ -1,10 +1,13 @@
+import './ai.js'; // ordem de execução: não remova
+import { $, app, dlg, esc, ready, render, view } from './app.js';
+import { dbKey, flush, loadRecords, mem, outKey, prefix, setAfterSave, setMem, status } from './storage.js';
 /* conta e sincronização com o Supabase (REST puro, sem biblioteca) */
 // Valores públicos: quem protege os dados é o login com RLS. Nunca colocar chave secreta aqui.
 const SB_URL='https://ijzwkkxluoiemoklmyup.supabase.co',SB_KEY='sb_publishable_tk7XnGIwag3WSqBTbvDv9g_h6OayU9t';
 const authKey='mt-cloud',syncKey='mt-sync';
 let syncTimer,syncNote='';
 const stored=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-const account=()=>stored(authKey);
+export const account=()=>stored(authKey);
 
 async function sbFetch(path,{token,body,headers}={}){
   const res=await fetch(SB_URL+path,{method:body?'POST':'GET',body:body&&JSON.stringify(body),
@@ -68,7 +71,7 @@ async function syncNow(){
   const wait=changed&&busy();
   if(wait)later(5000);
   else{
-    if(changed){localStorage.setItem(dbKey,JSON.stringify(next));mem=next;loadRecords(mem)}
+    if(changed){localStorage.setItem(dbKey,JSON.stringify(next));setMem(next);loadRecords(mem)}
     localStorage.setItem(outKey,JSON.stringify(out));
     localStorage.setItem(syncKey,JSON.stringify(state));
     if(changed)render();
@@ -97,7 +100,7 @@ async function sync(){
   }
 }
 
-function accountCard(){
+export function accountCard(){
   const a=account();
   return `<section class="card"><div class="head"><h2>Conta</h2><span class="badge${a?' on':''}">${a?'Conectada':'Só neste aparelho'}</span></div>
     ${a?`<p>${esc(a.email)}</p><div class="row"><button class="btn" data-cloud="sync">Sincronizar agora</button><button class="btn red" data-cloud="out">Sair</button></div>`
@@ -119,6 +122,6 @@ app.addEventListener('click',e=>{
   if(action==='sync'){e.target.blur();sync()}
   if(action==='out'){localStorage.removeItem(authKey);syncNote='';render()}
 });
-afterSave=()=>{if(account())later()};
+setAfterSave(()=>{if(account())later()});
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});

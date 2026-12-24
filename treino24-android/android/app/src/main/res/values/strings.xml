@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Treino 24</string>
-    <string name="title_activity_main">Treino 24</string>
-    <string name="package_name">com.jal.treino24</string>
-    <string name="custom_url_scheme">com.jal.treino24</string>
-</resources>

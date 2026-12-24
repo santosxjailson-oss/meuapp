@@ -1,23 +1,30 @@
+import './imagens.js'; // ordem de execução: não remova
+import { currentExercise, groups, muscle, planned, sameEx } from './dashboard.js';
+import { $, CHECK, D, ORD, app, br, clone, cur, date, day, days, dlg, dm, esc, items, key, norm, num, plan, real, render, sec, sess, setCur, setDate, setDay, shell, sorted, toast, today, top_, touched, uid, view } from './app.js';
+import { put } from './storage.js';
+import { begin, exKey, openEx, sessionBar } from './workout.js';
+import { bindPicker, figure, picker, plain } from './imagens.js';
+import { aiButton, aiConfig, aiExercise, aiReadPlan, aiRound, reuse } from './ai.js';
 /* módulo de treino: execução do dia e ficha */
-const blank=n=>Array.from({length:n},()=>({kg:'',reps:'',done:false}));
-const fromPlan=p=>({group:muscle(p),id:p.id,name:p.name,reps:p.reps,rest:p.rest,alt:!!p.alt,tip:p.tip||'',img:p.img||'',sets:blank(p.sets)});
+export const blank=n=>Array.from({length:n},()=>({kg:'',reps:'',done:false}));
+export const fromPlan=p=>({group:muscle(p),id:p.id,name:p.name,reps:p.reps,rest:p.rest,alt:!!p.alt,tip:p.tip||'',img:p.img||'',sets:blank(p.sets)});
 // Sessão fixada: tem a própria lista de exercícios e não acompanha mais a ficha.
 const fixed=s=>Array.isArray(s?.entries)&&(s.snapshotVersion===1||!!real(s)||s.entries.some(e=>e.original||e.customSets));
-function open_(){
+export function open_(){
   const k=cur&&!date&&cur.day===day&&real(cur)?cur.date+'-'+day:key(),f=sess[k];
-  cur=f?clone(f):{date:k.slice(0,10),day,entries:[],cardio:'',effort:'',note:'',finished:false};
+  setCur(f?clone(f):{date:k.slice(0,10),day,entries:[],cardio:'',effort:'',note:'',finished:false});
   // Até a primeira gravação, a prévia segue a ficha.
   if(!cur.finished&&!fixed(f))cur.entries=items(day).map(fromPlan);
 }
-const saveCur=()=>{const k=cur.date+'-'+cur.day;cur.snapshotVersion=1;put('sessions/'+k,cur);sess[k]=clone(cur)};
+export const saveCur=()=>{const k=cur.date+'-'+cur.day;cur.snapshotVersion=1;put('sessions/'+k,cur);sess[k]=clone(cur)};
 function last(e){for(const s of sorted())if(s.date<cur.date){const x=s.entries.find(y=>(sameEx(y,e))&&y.sets.some(z=>z.done));if(x)return{date:s.date,sets:x.sets.filter(z=>z.done)}}}
-const frac=()=>{let a=0,b=0;cur.entries.forEach(e=>e.sets.forEach(s=>{b++;s.done&&a++}));return b?a/b*100:0};
+export const frac=()=>{let a=0,b=0;cur.entries.forEach(e=>e.sets.forEach(s=>{b++;s.done&&a++}));return b?a/b*100:0};
 // Treino é um módulo só, com dois modos: treinar o dia e montar a ficha.
 const modes=()=>`<nav class="days" aria-label="Modo de treino">${[['treino','Treinar'],['ficha','Minha ficha']].map(([v,t])=>`<a href="#${v}"${view===v?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
-function treino(){
+export function treino(){
   const s=sess[key()];
   if(!items(day).length&&!(fixed(s)&&(real(s)||s.entries.length))){
-    cur=null;
+    setCur(null);
     const none=!planned().length;
     return shell('Treino','',modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a><button class="btn" data-a="add">Treinar avulso</button></div>`);
   }
@@ -29,7 +36,7 @@ function treino(){
   <label>Observações<textarea id="note" data-f="note" maxlength="1000" placeholder="Desconforto, energia, ajustes">${esc(cur.note)}</textarea></label>
   <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':'<button class="btn main" data-a="finish">Concluir treino</button>'}</div></section>`);
 }
-function card(e,i){
+export function card(e,i){
   const l=last(e),t=top_(e),up=l&&!sec(e)&&t&&l.sets.some(s=>num(s.kg))&&l.sets.length>=e.sets.length&&l.sets.every(s=>num(s.reps)>=t),pair=e.alt?cur.entries.filter(x=>x.alt&&x!==e).map(x=>x.name):[];
   return `<article class="card ex" data-e="${i}"><div><h3><button class="toggle" data-a="toggle">${esc(e.name)}</button></h3><p class="mute">${esc(/\/lado/.test(e.reps)?e.reps.replace('/lado','')+(sec(e)?'':' reps')+' por lado':e.reps+(sec(e)?'':' reps'))}, pausa de ${esc(e.rest)} s${pair.length?'. Alternar com '+esc(pair.join(' e ').toLowerCase()):''}</p>${e.tip?`<p class="mute tip">${esc(e.tip)}</p>`:''}</div><div class="exbody">
   ${figure(e)}
@@ -38,13 +45,13 @@ function card(e,i){
     return `<div class="set" data-s="${j}"><span class="mute">${j+1}</span><input id="k${i}-${j}" data-v="kg" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="${esc(e.name)}, série ${j+1}, carga em kg" value="${esc(br(s.kg))}" placeholder="${esc(br(p?.kg))}"><input id="r${i}-${j}" data-v="reps" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${esc(e.name)}, série ${j+1}, ${sec(e)?'segundos':'repetições'}" value="${esc(br(s.reps))}" placeholder="${esc(br(p?.reps))}"><button class="ok" data-a="done" aria-pressed="${!!s.done}" aria-label="${esc(e.name)}, série ${j+1} feita">${CHECK}</button></div>`}).join('')}</div>
   <div class="row"><button class="link" data-a="more">Adicionar série</button><button class="link" data-a="less" ${e.sets.length<2?'disabled':''}>Remover última</button><button class="link" data-a="swap">Trocar exercício</button><button class="link" data-a="adjust" aria-label="Editar ${esc(e.name)}">Editar</button></div></div></article>`;
 }
-function ficha(){
+export function ficha(){
   const L=items(day),s=sess[today()+'-'+day];
   const go=L.length||s&&real(s)?`<button class="btn" data-a="train">${s?.finished?'Ver treino':s&&real(s)?'Retomar treino':'Treinar este dia'}</button>`:'';
   const note=fixed(s)&&!s.finished?'<p class="mute">O treino deste dia já começou hoje. Mudanças aqui valem a partir do próximo.</p>':'';
   return shell('Treino','',modes()+days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>↑</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>↓</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}${note}<div class="row">${go}<button class="btn" data-a="importplan">Importar ficha</button>${aiButton('treino')}</div></div>`);
 }
-const savePlan=d=>put('plan/'+d,plan[d]);
+export const savePlan=d=>put('plan/'+d,plan[d]);
 
 /* importação: um título por dia da semana e uma linha "nome 4x8-12 90s" por exercício */
 function parsePlan(text){
@@ -73,7 +80,7 @@ function planDays(out){
   }
   return ORD.filter(d=>byDay.has(d)).map(d=>[d,byDay.get(d)]);
 }
-function importPlan(){
+export function importPlan(){
   const key=aiConfig().key;
   dlg.innerHTML=`<form method="dialog" id="pf"><h2>Importar ficha</h2><label>Texto da ficha<textarea id="pimp" rows="8" maxlength="30000" placeholder="Segunda&#10;Supino reto 4x8-12 90s&#10;Remada baixa 3x10"></textarea></label>${key?'<button class="btn" type="button" id="pai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado e os nomes dos seus exercícios são enviados à OpenAI.</p>':'<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="pprev" role="status"></div><label class="chk"><input type="checkbox" id="prep" checked>Substituir os exercícios dos dias importados</label><div class="row"><button class="btn main" type="submit" id="pgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
   let found=[];
@@ -102,13 +109,13 @@ function importPlan(){
       if(replace)L.splice(0,L.length,...list);
       else L.push(...list.map(x=>L.some(y=>y.id===x.id)?{...x,id:uid()}:x));
     });
-    day=found[0][0];dlg.close();render();
+    setDay(found[0][0]);dlg.close();render();
     toast('Ficha importada',()=>{for(const [d,p] of before){plan[d]=p;savePlan(d)}render()});
   };
   dlg.showModal();
 }
-function train(){
-  date=null;cur=null;open_();
+export function train(){
+  setDate(null);setCur(null);open_();
   if(!cur.finished)begin();
   location.hash='treino';
 }
@@ -125,8 +132,8 @@ function exForm({title,p,identity=true,extra='',actions='',onSave}){
   dlg.showModal();
 }
 // Grava uma cópia nova da ficha do dia, sem alterar a anterior (usada no desfazer).
-function changePlan(d,change){const q=clone(plan[d]||{items:[]});change(q.items);plan[d]=q;savePlan(d)}
-function editEx(i){
+export function changePlan(d,change){const q=clone(plan[d]||{items:[]});change(q.items);plan[d]=q;savePlan(d)}
+export function editEx(i){
   const p=i==null?{name:'',sets:3,reps:'8–12',rest:75,alt:false,tip:''}:items(day)[i],d=day;
   const copy=i==null?'':`<div class="two"><label>Copiar para outro dia<select id="copyday">${ORD.filter(x=>x!==d).map(x=>`<option value="${x}">${D[x]}</option>`).join('')}</select></label><button class="btn" type="button" id="copy">Copiar</button></div>`;
   exForm({title:i==null?'Novo exercício':'Editar exercício',p,extra:copy,actions:i==null?'':'<button class="btn red" type="button" id="del">Excluir</button>',onSave:v=>{
@@ -139,11 +146,11 @@ function editEx(i){
   $('copy').onclick=()=>{const to=+$('copyday').value,id=uid();changePlan(to,L=>L.push({...p,id}));dlg.close();toast('Copiado para '+D[to],()=>{changePlan(to,L=>L.splice(L.findIndex(x=>x.id===id),1));render()})};
 }
 // A ficha só muda a partir do treino de hoje e de um exercício que veio dela.
-const inPlan=e=>cur.date===today()&&!e.original&&items(cur.day).some(p=>p.id===e.id);
-const scopeField=canKeep=>`<label>Aplicar<select id="scope"><option value="">${cur.date===today()?'Somente hoje':'Somente nesta sessão'}</option>${canKeep?'<option value="1">Hoje e próximos treinos</option>':''}</select></label>`;
-const keeping=()=>$('scope').value==='1';
+export const inPlan=e=>cur.date===today()&&!e.original&&items(cur.day).some(p=>p.id===e.id);
+export const scopeField=canKeep=>`<label>Aplicar<select id="scope"><option value="">${cur.date===today()?'Somente hoje':'Somente nesta sessão'}</option>${canKeep?'<option value="1">Hoje e próximos treinos</option>':''}</select></label>`;
+export const keeping=()=>$('scope').value==='1';
 const focusEx=(i,a)=>app.querySelector(`[data-e="${i}"] [data-a="${a}"]`)?.focus();
-function adjust(i){
+export function adjust(i){
   const e=cur.entries[i];if(!e||cur.finished)return;
   const n=cur.entries.length;
   exForm({title:'Editar exercício',p:{...e,sets:e.sets.length},identity:false,extra:scopeField(inPlan(e)),
@@ -177,7 +184,7 @@ function removeEx(i){
     // Devolve só o exercício, sem desfazer o que foi anotado depois.
     const s=sess[k];if(!s)return;
     s.entries.splice(i,0,e);put('sessions/'+k,s);
-    if(cur&&cur.date+'-'+cur.day===k)cur=clone(s);
+    if(cur&&cur.date+'-'+cur.day===k)setCur(clone(s));
     if(source)changePlan(d,L=>L.splice(at,0,source));
     render();
   });
@@ -192,11 +199,11 @@ function knownExercises(){
   return[...found.values()];
 }
 // Avulso: um toque num exercício conhecido, ou o nome de um novo. Os ajustes ficam recolhidos.
-function addEx(){
+export function addEx(){
   // Em dia de descanso ainda não há sessão: ela nasce com o primeiro exercício.
   const session=cur||{date:date||today(),day,entries:[],cardio:'',effort:'',note:'',finished:false};
   if(session.finished)return;
-  cur=session;
+  setCur(session);
   const known=knownExercises().filter(x=>!cur.entries.some(e=>norm(e.name)===norm(x.name)));
   dlg.innerHTML=`<form id="axf"><div class="sheethead"><h2>Adicionar exercício</h2><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
     <label>Exercício<input id="axq" type="search" maxlength="80" autocomplete="off" placeholder="Busque ou digite um novo"></label>
@@ -220,7 +227,7 @@ function addEx(){
     toast(e.name+' adicionado',()=>{
       const s=sess[k];if(!s)return;
       s.entries=s.entries.filter(y=>y.id!==e.id);put('sessions/'+k,s);
-      if(cur&&cur.date+'-'+cur.day===k)cur=clone(s);
+      if(cur&&cur.date+'-'+cur.day===k)setCur(clone(s));
       if(keep)changePlan(d,L=>{const at=L.findIndex(p=>p.id===item.id);if(at>=0)L.splice(at,1)});
       render();
     });

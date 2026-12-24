@@ -1,23 +1,28 @@
+import './storage.js'; // ordem de execução: não remova
+import { CHECK, D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today } from './app.js';
+import { memo, prefs } from './storage.js';
+import { aiSettings } from './ai.js';
+import { account, accountCard } from './cloud.js';
 const shifted=(n,base=new Date())=>iso(new Date(base.getFullYear(),base.getMonth(),base.getDate()+n));
 const monday=()=>shifted(-((new Date().getDay()+6)%7));
 const mondayOf=d=>shifted(-((toD(d).getDay()+6)%7),toD(d));
-const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
-const clock=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(pad).join(':');
-const elapsed=s=>(s.duration||0)+(s.startedAt?Math.max(0,Date.now()-s.startedAt):0);
-const completed=s=>s.entries.flatMap(e=>e.sets.filter(x=>x.done));
-const volume=s=>s.entries.reduce((v,e)=>v+(sec(e)?0:e.sets.reduce((t,x)=>t+(x.done?x.kg*x.reps:0),0)),0);
-const finished=()=>memo.finished??=sorted().filter(s=>s.finished);
-const planned=()=>ORD.filter(d=>items(d).length);
-const groups=['Peito','Costas','Ombros','Bíceps','Tríceps','Pernas','Glúteos','Panturrilhas','Abdômen','Outros'];
-function muscle(e){
+export const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+export const clock=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(pad).join(':');
+export const elapsed=s=>(s.duration||0)+(s.startedAt?Math.max(0,Date.now()-s.startedAt):0);
+export const completed=s=>s.entries.flatMap(e=>e.sets.filter(x=>x.done));
+export const volume=s=>s.entries.reduce((v,e)=>v+(sec(e)?0:e.sets.reduce((t,x)=>t+(x.done?x.kg*x.reps:0),0)),0);
+export const finished=()=>memo.finished??=sorted().filter(s=>s.finished);
+export const planned=()=>ORD.filter(d=>items(d).length);
+export const groups=['Peito','Costas','Ombros','Bíceps','Tríceps','Pernas','Glúteos','Panturrilhas','Abdômen','Outros'];
+export function muscle(e){
   if(e.group)return e.group;
   const match=['supino|crucifixo','remada|puxada','elevação lateral|desenvolvimento','rosca','tríceps','agachamento|extensora|romeno|step-up','pélvica','panturrilha','prancha|dead bug'].findIndex(r=>new RegExp(r,'i').test(e.name));
   return groups[match]||'Outros';
 }
 const exercisesById=()=>memo.byId??=new Map(Object.values(plan).flatMap(p=>p.items).reverse().map(p=>[p.id,p]));
-const currentExercise=e=>exercisesById().get(e.id);
-const titleOf=e=>currentExercise(e)?.name||e.name;
-const sameEx=(a,b)=>a.id===b.id||norm(titleOf(a))===norm(titleOf(b));
+export const currentExercise=e=>exercisesById().get(e.id);
+export const titleOf=e=>currentExercise(e)?.name||e.name;
+export const sameEx=(a,b)=>a.id===b.id||norm(titleOf(a))===norm(titleOf(b));
 function best(e){
   const sets=e.sets.filter(x=>x.done);
   return sets.sort((a,b)=>b.kg-a.kg||b.reps-a.reps)[0];
@@ -37,7 +42,7 @@ function records(sessions){
   }
   return wins.reverse();
 }
-const metrics=rows=>`<div class="metrics">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;
+export const metrics=rows=>`<div class="metrics">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;
 const currentWeek=()=>finished().filter(s=>s.date>=monday()&&s.date<=today());
 function weekStrip(){
   const S=currentWeek();
@@ -46,7 +51,7 @@ function weekStrip(){
     return `<div class="${dt===today()?'now':''} ${done?'trained':''}"><small>${DS[d]}</small><b>${done?CHECK:+dt.slice(8)}</b><i class="${items(d).length?'planned':''}"></i></div>`;
   }).join('')}</div>`;
 }
-function inicio(){
+export function inicio(){
   const now=new Date(),d=pickDay(),restDay=!items(now.getDay()).length;
   const active=sorted().find(s=>s.startedAt&&!s.finished)||sorted().find(s=>s.date===today()&&s.duration&&!s.finished);
   const s=active||sess[today()+'-'+d],dayId=s?.day??d;
@@ -72,8 +77,8 @@ function inicio(){
   </section>`);
 }
 // Linha de preferência com chave liga/desliga.
-const toggle=(attrs,label,on)=>`<label class="opt"><span>${label}</span><input type="checkbox" class="switch" role="switch" ${attrs} ${on?'checked':''}></label>`;
-function perfil(){
+export const toggle=(attrs,label,on)=>`<label class="opt"><span>${label}</span><input type="checkbox" class="switch" role="switch" ${attrs} ${on?'checked':''}></label>`;
+export function perfil(){
   const sessions=Object.values(sess).filter(real).length,exercises=Object.values(plan).reduce((n,p)=>n+p.items.length,0),meals=dieta.plan().meals.length;
   return shell('Perfil','','',`<div class="profile">
     <section class="card"><h2>Preferências</h2>
@@ -90,9 +95,9 @@ function perfil(){
     ${accountCard()}
   </div>`);
 }
-const cutoff=()=>per==='0'?'':shifted(1-Number(per));
-let monthOffset=0;
-function calendar(){
+export const cutoff=()=>per==='0'?'':shifted(1-Number(per));
+export let monthOffset=0;
+export function calendar(){
   const now=new Date(),first=new Date(now.getFullYear(),now.getMonth()+monthOffset,1);
   const offset=(first.getDay()+6)%7,total=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const perDay=new Map();
@@ -104,7 +109,7 @@ function calendar(){
       return n?`<button data-a="calendar" data-date="${dt}" aria-label="${dm(dt)}, ${n} treinos">${i+1}</button>`:`<span>${i+1}</span>`;
     }).join('')}</div><p class="mute">Selecione um dia em verde para ver os treinos concluídos.</p>`;
 }
-function analytics(){
+export function analytics(){
   const all=finished(),S=all.filter(s=>s.date>=cutoff()),timed=S.filter(s=>s.duration>0);
   const prev=all.filter(s=>s.date<cutoff()&&s.date>=shifted(1-2*Number(per)));
   const total=list=>list.reduce((n,s)=>n+volume(s),0);
@@ -139,7 +144,7 @@ function analytics(){
     ${plateau.length?`<div class="card end"><h3>Mesma melhor série nos últimos 3 treinos</h3><p>${plateau.map(([name])=>esc(name)).join(', ')}</p></div>`:''}
     </section>`;
 }
-function compare(){
+export function compare(){
   const hist=finished().filter(s=>s.date>=cutoff()).map(s=>{
     const e=s.entries.find(e=>norm(titleOf(e))===norm(exSel)&&best(e));
     if(e){
@@ -149,3 +154,4 @@ function compare(){
   }).filter(Boolean);
   return hist.slice(0,2).map((v,i)=>(i?'Anterior':'Última')+' melhor série em treino concluído, '+v).join(' | ');
 }
+export const setMonthOffset = v => (monthOffset = v);
