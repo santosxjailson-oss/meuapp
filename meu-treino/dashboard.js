@@ -83,10 +83,11 @@ function perfil(){
     ${aiSettings()}
     <section class="card"><h2>Seus dados</h2>
       ${metrics([['Treinos',sessions],['Exercícios',exercises],['Refeições',meals]])}
-      <p>Ficam só neste navegador. A cópia é o seu único backup.</p>
+      <p>${account()?'Ficam neste navegador e na sua conta.':'Ficam só neste navegador. A cópia é o seu único backup.'}</p>
       <button class="btn main wide" data-a="backup">Exportar cópia</button>
       <label class="btn wide file">Restaurar cópia<input type="file" class="sr" id="restore" accept=".json,application/json"></label>
       <details class="more"><summary>Antes de trocar de aparelho</summary><p class="mute">Restaurar substitui a ficha, os treinos e a dieta atuais. Os dados pertencem a <strong>${esc(location.origin)}</strong>: exporte antes de limpar o navegador ou mudar de endereço, porta ou dispositivo.</p></details></section>
+    ${accountCard()}
   </div>`);
 }
 const cutoff=()=>per==='0'?'':shifted(1-Number(per));

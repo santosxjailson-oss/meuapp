@@ -62,6 +62,7 @@ input.switch:checked::before{transform:translateX(calc(var(--switch-w) - var(--s
 /* Tela de perfil */
 .profile{display:grid;gap:var(--sp-12);grid-template-columns:minmax(0,1fr)}
 .profile>.card{display:grid;gap:var(--sp-14);align-content:start}
+.profile form{display:grid;gap:var(--sp-14)}
 .profile .head{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);flex-wrap:wrap}
 .profile .metrics{grid-template-columns:repeat(3,1fr)}
 .badge{padding:var(--sp-4) var(--sp-10);border-radius:var(--radius-pill);background:var(--fill);color:var(--mute);font-size:var(--fs-label);font-weight:var(--fw-semibold)}

@@ -5,7 +5,8 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 ## Estado atual
 
 - Página única em HTML, CSS e JavaScript puro, sem dependências nem build.
-- Os dados ficam no `localStorage` do navegador. Login, servidor e sincronização não existem nesta versão.
+- Os dados ficam no `localStorage` do navegador. Com login em Perfil, são copiados para o Supabase e sincronizados entre aparelhos (ver Nuvem). Sem login, o app funciona como antes.
+- Publicado como site estático no Render: https://meu-treino-txnf.onrender.com (pasta `meu-treino`, atualiza a cada push na `main`).
 - A ficha inicial (`ficha.json`) só é lida se a chave `mt-db` ainda não existe. Não limpe os dados para atualizar a interface.
 
 ## Arquivos
@@ -17,6 +18,7 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 | `style.css` | Componentes e layout, só com tokens: celular primeiro, desktop a partir de 900 px |
 | `design-system.html` | Referência visual dos tokens e componentes, com troca de tema. Não é usada pelo app |
 | `storage.js` | Leitura, gravação, backup e restauração. Ainda migra rascunhos antigos (chaves `meu-treino:`) |
+| `cloud.js` | Conta (card em Perfil) e sincronização com o Supabase, por REST e sem biblioteca |
 | `app.js` | Rotas, tela de evolução, ações das séries, histórico, descanso e relógio |
 | `treino.js` | Módulo Treino: modos Treinar (`#treino`) e Minha ficha (`#ficha`), cartões de exercício, formulário de exercício e edição da sessão e da ficha |
 | `imagens.js` | Liga o nome do exercício a duas fotos do [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), carregadas pelo jsDelivr. Para outros exercícios, o formulário busca no catálogo completo (termos em português são traduzidos por `TERMS`) e grava o id em `img`, na ficha e na sessão. Sem escolha, vale o nome. **Direitos das imagens não confirmados** (ver README do projeto): revisar antes de publicar |
@@ -29,6 +31,8 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 | `taco.json` | 591 alimentos por 100 g: `[nome, kcal, proteína, carboidrato, gordura]` |
 | `ficha.json` | Ficha inicial. Chave = dia da semana (0 = domingo, 1 = segunda) |
 | `tests/flow.cjs`, `tests/smoke.py`, `tests/dieta.cjs` | Testes com Playwright |
+| `tests/sync.cjs` | Teste da sincronização, só com Node (`node tests/sync.cjs`), com servidor falso |
+| `../supabase/` | Configuração da CLI e migrações do banco |
 
 ## Como rodar
 
@@ -79,6 +83,19 @@ Tudo fica no `localStorage`: a chave `mt-db` guarda ficha e sessões, com caminh
 Uma refeição pode ter `options: [{id,name,items}]` e `option` (id da opção atual); `items` é sempre a cópia dessa opção. Item descrito em texto tem `text: true`, sem calorias. O plano pode ter `tips` (orientações).
 
 `kcal`, `p`, `c` e `g` valem para a quantidade do item e podem ser `""`. A cópia em JSON inclui as três coleções; restaurar uma cópia sem elas mantém a dieta atual.
+
+## Nuvem
+
+Projeto Supabase `ijzwkkxluoiemoklmyup`. A URL e a chave publicável ficam em `cloud.js` (são públicas; uma página sem build não lê arquivo `.env`). Chave secreta nunca vai para o código.
+
+- Tabela `records (user_id, path, data, updated_at, synced_at)`: cada caminho de `mt-db` é uma linha. `data` nulo marca exclusão. RLS limita cada conta às próprias linhas; `anon` não tem acesso.
+- `updated_at` é o relógio do aparelho. A alteração mais nova vence **o registro inteiro**; um gatilho impede que a mais antiga a substitua.
+- `mt-outbox` guarda o que falta enviar, `mt-sync` a conta dona do aparelho e o ponto da última leitura, `mt-cloud` o login. Nada disso entra na cópia em JSON.
+- Sincroniza ao abrir, depois de gravar, ao voltar a conexão ou a aba. Não aplica dados com diálogo aberto ou campo em foco.
+- Restaurar uma cópia envia tudo e apaga na nuvem o que a cópia não tem.
+- `mt-profile`, `mt-ai` e `mt-images` ficam só no aparelho.
+- Não há tela de cadastro: a conta é criada no painel do Supabase, com o cadastro público desligado.
+- Não use `supabase config push`: o `config.jsonc` gerado pode sobrescrever ajustes do projeto.
 
 ## Regras da dieta
 
@@ -132,7 +149,8 @@ Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 20
 ## Limitações conhecidas
 
 - Sem internet, a página não abre, porque ainda não há service worker.
-- Os dados ficam só em um navegador; a cópia em JSON é o único backup.
+- Sem login, os dados ficam só em um navegador; a cópia em JSON é o único backup.
+- O mesmo registro editado em dois aparelhos sem internet não é mesclado.
 - O gráfico agrupa pelo nome atual do exercício na ficha. Um exercício excluído e criado de novo com outro nome fica com o histórico separado.
 - Não há semana de descarga automática. O plano prevê cortar 30% a 40% das séries na semana 9.
 - Não há registro de peso e cintura.
@@ -144,8 +162,8 @@ Tabela Brasileira de Composição de Alimentos (TACO), 4ª ed., NEPA/UNICAMP, 20
 ## Próximos passos sugeridos
 
 1. Tornar o app instalável e utilizável sem internet (PWA).
-2. Definir onde publicar e qual será o login.
-3. Criar o backend. Sugestão, ainda não aprovada pelo usuário: Supabase, com tabelas `plans` e `sessions`, e RLS limitando cada linha ao próprio `user_id`. A troca fica concentrada em `storage.js`.
+2. Revisar os direitos das fotos dos exercícios, já que o site é público.
+3. Conferir a sincronização em dois aparelhos reais.
 4. Avaliar, com o usuário: semana de descarga, peso e cintura.
 5. Remover a migração das chaves `meu-treino:` quando nenhum navegador tiver mais dados antigos.
 

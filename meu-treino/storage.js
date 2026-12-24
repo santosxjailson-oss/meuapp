@@ -2,8 +2,14 @@
 const prefix='data/users/local/lists/', dbKey='mt-db', settingsKey='mt-profile';
 // `mem` é a cópia em memória de tudo o que está em mt-db. As gravações esperam
 // 400 ms sem alterações e são feitas a partir dela, sem reler o armazenamento.
-let prefs={}, pending=new Map(), mem={}, retry, wait;
+let prefs={}, pending=new Map(), mem={}, retry, wait, deleted={};
 const dietKinds=['diet','dietlog','foods','combos'];
+// Fila do que falta enviar à nuvem: caminho -> hora da alteração (cloud.js envia).
+const outKey='mt-outbox';
+let afterSave=()=>{};
+function enqueue(entries){
+  localStorage.setItem(outKey,JSON.stringify({...JSON.parse(localStorage.getItem(outKey)||'{}'),...Object.fromEntries(entries)}));
+}
 // Resultados derivados de plan e sess; descartados a cada gravação ou carga.
 let memo={};
 const status=t=>{$('save').textContent=$('save2').textContent=t};
@@ -12,6 +18,7 @@ function put(path,data){
   memo={};
   if(data)data.updatedAt=Date.now();
   pending.set(path,data&&clone(data));
+  if(!data)deleted[path]=Date.now();
   clearTimeout(wait);wait=setTimeout(flush,400);
 }
 function flush(){
@@ -25,7 +32,8 @@ function flush(){
   try{
     // Se mt-db foi apagada em outra aba, ela é recriada a partir da memória.
     localStorage.setItem(dbKey,JSON.stringify(next));
-    mem=next;pending.clear();clearTimeout(retry);status('Salvo neste navegador');
+    enqueue([...pending].map(([path,v])=>[path,v?v.updatedAt:deleted[path]]));
+    mem=next;pending.clear();afterSave();clearTimeout(retry);status('Salvo neste navegador');
     return true;
   }catch{
     status('Não salvo. Verifique o espaço e exporte uma cópia.');
@@ -74,7 +82,7 @@ async function connect(){
   }
   mem=data;loadRecords(data);
   prefs=JSON.parse(localStorage.getItem(settingsKey)||'{}')||{};
-  ready=true;status('Salvo neste navegador');route();
+  ready=true;status('Salvo neste navegador');route();afterSave();
 }
 function backup(){
   const content=JSON.stringify({version:1,plan,sessions:sess,...dieta.stores},null,2);
@@ -132,7 +140,12 @@ async function restore(file){
     if(!confirm('Substituir a ficha'+(kept.includes('diet')?'':', a dieta')+' e todo o histórico deste navegador pela cópia com '+Object.keys(data.sessions).length+' sessões?'+(kept.includes('diet')?' A cópia não traz a dieta, então a atual é mantida.':'')+' Exporte os dados atuais antes de continuar.'))return;
     flush();
     for(const [path,v] of Object.entries(mem))if(kept.includes(path.slice(prefix.length).split('/')[0]))records[path]=v;
+    // A cópia restaurada é a alteração mais nova: sobe inteira, e o que ela removeu também.
+    const now=Date.now(),old=Object.keys(mem).concat(Object.keys(records)).filter(k=>k.startsWith(prefix)&&mem[k]!==records[k]);
+    for(const [path,v] of Object.entries(records))if(mem[path]!==v)v.updatedAt=now;
     localStorage.setItem(dbKey,JSON.stringify(records));
+    enqueue(old.map(k=>[k.slice(prefix.length),now]));
+    mem=records; // uma sincronização em andamento não pode ler os dados antigos
     // Descarta gravações pendentes para que pagehide não sobrescreva a cópia restaurada.
     pending.clear();clearTimeout(wait);clearTimeout(retry);location.reload();
   }catch{toast('Falha ao restaurar. Confira o arquivo e o espaço disponível.')}
