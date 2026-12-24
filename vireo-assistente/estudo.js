@@ -231,7 +231,12 @@ function cardImport(){
     const{topic,type,file}=Object.fromEntries(new FormData(form)),button=form.querySelector('.main'),alert=form.querySelector('[role=alert]');
     button.disabled=true;
     let out;
-    try{out=parseCards(await file.text(),cards().filter(c=>c.topic===topic).map(c=>c.front))}
+    try{
+      // O Excel em português salva CSV em Windows-1252; ler como UTF-8 estragaria os acentos.
+      const bytes=await file.arrayBuffer();
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{text=new TextDecoder('windows-1252').decode(bytes)}
+      out=parseCards(text,cards().filter(c=>c.topic===topic).map(c=>c.front))}
     catch{alert.textContent='Não consegui ler o arquivo.';button.disabled=false;return}
     if($('cimpf')!==form||!dlg.open)return;
     const{repeated,skipped}=out,note=(repeated?' · '+repeated+(repeated>1?' repetidos':' repetido'):'')+(skipped?' · '+skipped+(skipped>1?' recusados':' recusado'):'');
