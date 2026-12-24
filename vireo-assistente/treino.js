@@ -1,9 +1,10 @@
 import './imagens.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 import { currentExercise, groups, muscle, planned, sameEx } from './dashboard.js';
-import { $, CHECK, D, ORD, app, br, clone, cur, date, day, days, dlg, dm, esc, items, key, norm, num, plan, real, render, sec, sess, setCur, setDate, setDay, shell, sorted, toast, today, top_, touched, uid, view } from './app.js';
+import { $, CHECK, D, ORD, app, br, clone, cur, date, day, dayNav, days, dlg, dm, esc, items, key, norm, num, plan, real, render, sec, sess, setCur, setDate, setDay, shell, sorted, toast, today, top_, touched, uid, view } from './app.js';
 import { put } from './storage.js';
 import { begin, exKey, openEx, sessionBar } from './workout.js';
-import { bindPicker, figure, picker, plain } from './imagens.js';
+import { bindPicker, figure, loadCatalog, picker, plain, searchCatalog } from './imagens.js';
 import { aiButton, aiConfig, aiExercise, aiTo, aiReadPlan, aiRound, reuse } from './ai.js';
 /* módulo de treino: execução do dia e ficha */
 export const blank=n=>Array.from({length:n},()=>({kg:'',reps:'',done:false}));
@@ -26,15 +27,14 @@ export function treino(){
   if(!items(day).length&&!(fixed(s)&&(real(s)||s.entries.length))){
     setCur(null);
     const none=!planned().length;
-    return shell('Treino','',modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a><button class="btn" data-a="add">Treinar avulso</button></div>`);
+    return shell('Treino',dayNav(date||today(),'date'),modes()+days(ORD),`<div class="card empty"><h2>${none?'Sua ficha está vazia':'Dia de descanso'}</h2><p>${none?'Monte os dias de treino para começar a registrar.':D[day]+' não tem exercícios na ficha.'}</p><a class="btn main" href="#ficha">Montar ficha</a><button class="btn" data-a="add">Treinar avulso</button></div>`);
   }
   open_();
-  return shell(D[day],`<label>Data<input type="date" id="date" value="${esc(cur.date)}" max="${today()}"></label>`,modes()+days(ORD),
+  return shell(D[day],dayNav(cur.date,'date'),modes()+days(ORD),
   `${sessionBar()}<div class="grid">${cur.entries.map(card).join('')}</div>
-  ${cur.finished?'':'<button class="btn" data-a="add">Adicionar exercício</button>'}
   <section class="card end"><h2>Fechamento</h2><div class="two"><label>Cardio (min)<input id="cardio" data-f="cardio" inputmode="numeric" maxlength="3" value="${esc(cur.cardio)}"></label><label>Esforço<select id="effort" data-f="effort"><option value="">Escolher</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${String(cur.effort)===String(n)?'selected':''}>${n}</option>`).join('')}</select></label></div>
   <label>Observações<textarea id="note" data-f="note" maxlength="1000" placeholder="Desconforto, energia, ajustes">${esc(cur.note)}</textarea></label>
-  <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':`<button class="btn main" data-a="finish">Concluir treino</button><button class="btn red" data-a="cancel" ${cur.startedAt||cur.duration?'':'hidden'}>Cancelar treino</button>`}</div></section>`);
+  <div class="row">${cur.finished?'<strong>Treino concluído</strong><button class="btn" data-a="reopen">Reabrir</button>':`<button class="btn red" data-a="cancel" ${cur.startedAt||cur.duration?'':'hidden'}>Cancelar treino</button>`}</div></section>`);
 }
 export function card(e,i){
   const l=last(e),t=top_(e),up=l&&!sec(e)&&t&&l.sets.some(s=>num(s.kg))&&l.sets.length>=e.sets.length&&l.sets.every(s=>num(s.reps)>=t),pair=e.alt?cur.entries.filter(x=>x.alt&&x!==e).map(x=>x.name):[];
@@ -49,7 +49,7 @@ export function ficha(){
   const L=items(day),s=sess[today()+'-'+day];
   const go=L.length||s&&real(s)?`<button class="btn" data-a="train">${s?.finished?'Ver treino':s&&real(s)?'Retomar treino':'Treinar este dia'}</button>`:'';
   const note=fixed(s)&&!s.finished?'<p class="mute">O treino deste dia já começou hoje. Mudanças aqui valem a partir do próximo.</p>':'';
-  return shell('Treino','',modes()+days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>↑</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>↓</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}${note}<div class="row">${go}<button class="btn" data-a="importplan">Importar ficha</button>${aiButton('treino')}</div></div>`);
+  return shell('Treino','',modes()+days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>${ICON.up}</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>${ICON.down}</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}${note}<div class="row">${go}<button class="btn" data-a="importplan">Importar ficha</button>${aiButton('treino')}</div></div>`);
 }
 export const savePlan=d=>put('plan/'+d,plan[d]);
 
@@ -198,6 +198,8 @@ function knownExercises(){
   }
   return[...found.values()];
 }
+// Músculo do catálogo (inglês) → grupo do app.
+const CATALOG_GROUP={chest:'Peito',lats:'Costas','middle back':'Costas','lower back':'Costas',traps:'Costas',shoulders:'Ombros',biceps:'Bíceps',triceps:'Tríceps',quadriceps:'Pernas',hamstrings:'Pernas',adductors:'Pernas',abductors:'Pernas',glutes:'Glúteos',calves:'Panturrilhas',abdominals:'Abdômen'};
 // Avulso: um toque num exercício conhecido, ou o nome de um novo. Os ajustes ficam recolhidos.
 export function addEx(){
   // Em dia de descanso ainda não há sessão: ela nasce com o primeiro exercício.
@@ -205,8 +207,8 @@ export function addEx(){
   if(session.finished)return;
   setCur(session);
   const known=knownExercises().filter(x=>!cur.entries.some(e=>norm(e.name)===norm(x.name)));
-  dlg.innerHTML=`<form id="axf"><div class="sheethead"><h2>Adicionar exercício</h2><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
-    <label>Exercício<input id="axq" type="search" maxlength="80" autocomplete="off" placeholder="Busque ou digite um novo"></label>
+  dlg.innerHTML=`<form id="axf"><div class="sheethead"><h2>Adicionar exercício</h2><button type="button" class="x" data-x aria-label="Fechar">${ICON.close}</button></div>
+    <label>Exercício<input id="axq" type="search" maxlength="80" autocomplete="off" placeholder="Busque ou digite qualquer exercício"></label>
     <div class="list results" id="axres"></div><p class="mute" id="axhint" role="status"></p>
     ${scopeField(cur.date===today())}
     <details><summary>Ajustes para exercício novo</summary><div class="two"><label>Séries<input id="fs" type="number" min="1" max="12" value="3"></label><label>Pausa (s)<input id="fp" type="number" min="0" max="600" value="75"></label></div><label>Repetições ou tempo<input id="fr" maxlength="24" value="8–12"></label><label>Grupo muscular<select id="fg"><option value="">Automático</option>${groups.map(g=>`<option>${g}</option>`).join('')}</select></label></details></form>`;
@@ -216,8 +218,20 @@ export function addEx(){
     shown=words.length?known.filter(x=>words.every(w=>plain(x.name).includes(w))).slice(0,12):[];
     const used=q&&cur.entries.some(e=>norm(e.name)===norm(q)),fresh=q&&!used&&!shown.some(x=>norm(x.name)===norm(q));
     $('axres').innerHTML=shown.map((x,i)=>`<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${esc(x.sets)} × ${esc(x.reps)}</span></button>`).join('')+(fresh?`<button type="button" data-new><span class="t">Adicionar “${esc(q)}”</span><span class="mute">novo</span></button>`:'');
-    $('axhint').textContent=used?'Esse exercício já está no treino.':'';
+    $('axhint').textContent=used?'Esse exercício já está no treino.':q?'':'Vale qualquer exercício, mesmo fora da ficha.';
+    if(q.length>1)more(q);
   };
+  // Fora da ficha: o catálogo entra depois dos resultados locais, para o Enter não mudar de alvo.
+  const more=async q=>{
+    let all;try{all=await loadCatalog()}catch{return}
+    if($('axq')?.value.trim()!==q)return;
+    const taken=new Set([...cur.entries,...shown].map(x=>norm(x.name))),from=shown.length;
+    const found=searchCatalog(all,q).filter(x=>!taken.has(norm(x.name))).slice(0,8).map(x=>({name:x.name,group:CATALOG_GROUP[x.primaryMuscles[0]]||'Outros',img:x.id}));
+    shown.push(...found);
+    $('axres').insertAdjacentHTML('beforeend',found.map((x,i)=>`<button type="button" data-r="${from+i}"><span class="t">${esc(x.name)}</span><span class="mute">catálogo</span></button>`).join(''));
+  };
+  // Séries, repetições e pausa dos ajustes, para exercício que ainda não tem metas.
+  const goals=()=>({sets:+$('fs').value,reps:$('fr').value.trim()||'8–12',rest:Math.max(0,Math.min(600,+$('fp').value||0)),alt:false,tip:''});
   const add=x=>{
     const item={id:uid(),...x,sets:Math.max(1,Math.min(12,Math.round(x.sets)||3))},e={...fromPlan(item),customSets:true},keep=keeping(),d=cur.day,k=cur.date+'-'+d;
     cur.entries.push(e);
@@ -232,9 +246,9 @@ export function addEx(){
       render();
     });
   };
-  const custom=()=>{const name=$('axq').value.trim();if(name)add({name,group:$('fg').value,sets:+$('fs').value,reps:$('fr').value.trim()||'8–12',rest:Math.max(0,Math.min(600,+$('fp').value||0)),alt:false,tip:'',img:''})};
+  const custom=()=>{const name=$('axq').value.trim();if(name)add({name,group:$('fg').value,...goals(),img:''})};
   $('axq').oninput=list;
-  $('axres').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;b.dataset.r!=null?add(shown[b.dataset.r]):custom()};
+  $('axres').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.r==null)return custom();const x=shown[b.dataset.r];add(x.sets?x:{...goals(),...x})};
   // Enter escolhe o primeiro resultado.
   $('axf').onsubmit=ev=>{ev.preventDefault();$('axres').querySelector('button')?.click()};
   list();dlg.classList.add('sheet');dlg.showModal();

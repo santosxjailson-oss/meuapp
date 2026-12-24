@@ -12,10 +12,15 @@
 
   /* ---------- Cor: base ---------- */
   --bg:light-dark(#f7f8f7,#0c0e0d);              /* fundo da página */
-  --ink:light-dark(#101512,#eef2f0);             /* texto principal */
+  --ink:light-dark(#0f222b,#eef2f0);             /* texto principal */
   --mute:light-dark(#59635d,#98a29c);            /* texto secundário, rótulos */
-  --act:light-dark(#1b6d71,#85ced1);             /* ação e progresso (único acento, Pantone 14-4812 Aqua Splash) */
+  --act:light-dark(#1b6d71,#85ced1);             /* ação e progresso (Aqua Splash escurecido no claro para ter contraste) */
   --on-act:light-dark(#fff,#062022);             /* texto sobre --act */
+  --cta-bg:#85ced1;                              /* botão principal: Pantone 14-4812 Aqua Splash, cor do ano 2027 */
+  --cta-ink:#062022;                             /* texto sobre --cta-bg */
+  --ok:light-dark(#1c7a3a,#6fd58a);              /* concluído (verde da logo) */
+  --on-ok:light-dark(#fff,#062022);              /* ícone sobre --ok */
+  --logo-bg:light-dark(transparent,#fff);        /* fundo atrás da logo: o caule some no escuro */
   --soft:light-dark(#e4f3f4,#143032);            /* fundo suave de destaque */
   --red:light-dark(#b3261e,#ff8f86);             /* ação destrutiva */
 
@@ -32,14 +37,14 @@
   --scrim:#0007;                                 /* fundo atrás de diálogos */
 
   /* ---------- Cor: aviso flutuante (toast/cronômetro) ---------- */
-  --toast-bg:light-dark(#101512cc,#f2f6f4d9);
-  --toast-ink:light-dark(#fff,#101512);
+  --toast-bg:light-dark(#0f222bcc,#f2f6f4d9);
+  --toast-ink:light-dark(#fff,#0f222b);
   --toast-act:light-dark(#85ced1,#1b6d71);
 
   /* ---------- Cor: aura do fundo ---------- */
   --aura-1:light-dark(#b4e6e8,#12494d);
   --aura-2:light-dark(#b9dcff,#16345c);
-  --aura-3:light-dark(#e6d5ff,#33235a);
+  --aura-3:light-dark(#c9efd3,#15402a);
 
   /* ---------- Tipografia ---------- */
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;
@@ -107,6 +112,7 @@
 
   /* ---------- Tamanhos ---------- */
   --touch:44px;         /* alvo mínimo de toque */
+  --head-h:calc(var(--touch) + 2 * var(--sp-2)); /* linha do título de toda tela; nada dentro dela passa disso */
   --control:46px;       /* altura de botão */
   --tab-h:50px;         /* item da barra de abas */
   --cta:52px;           /* botão principal do cartão de início */
@@ -122,6 +128,7 @@
   --tl-dot:12px;        /* marcador da linha do tempo */
   --dock:88px;          /* altura livre acima da nav no celular (aviso e botão fixo) */
   --dock-fab:148px;     /* aviso acima do botão fixo */
+  --session-h:136px;    /* bloco flutuante do tempo de treino */
   --grab:36px;          /* alça do painel inferior */
 
   /* ---------- Efeitos ---------- */

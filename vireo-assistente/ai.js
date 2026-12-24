@@ -1,4 +1,5 @@
 import './workout.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 import { $, D, DS, ORD, app, br, clone, day, dieta, dlg, esc, items, norm, plan, ready, render, toast, uid, view, fold } from './app.js';
 import { groups, toggle } from './dashboard.js';
 import { savePlan } from './treino.js';
@@ -31,7 +32,7 @@ export function aiSettings(){
   const c=aiConfig(),p=provider();
   const form=()=>`<div class="days" role="group" aria-label="Provedor de IA">${Object.entries(AI).map(([id,x])=>`<button type="button" data-ai="prov" data-p="${id}" aria-pressed="${x===p}">${x.name}</button>`).join('')}</div>
     <div class="field"><input type="password" id="aikey" aria-label="${c.key?'Nova chave de API':'Chave de API'}" autocomplete="off" spellcheck="false" placeholder="${p.hint}"><button type="button" class="link" data-ai="show" aria-pressed="false">Mostrar</button><button class="btn main" data-ai="save" disabled>Salvar</button></div>
-    <div class="row"><a class="link" id="ailink" href="${p.keys}" target="_blank" rel="noopener">Criar chave na ${p.site} →</a>${c.key?'<button class="link" data-ai="cancel">Cancelar</button>':''}</div>
+    <div class="row"><a class="link" id="ailink" href="${p.keys}" target="_blank" rel="noopener">Criar chave na ${p.site} ${ICON.go}</a>${c.key?'<button class="link" data-ai="cancel">Cancelar</button>':''}</div>
     <p class="mute" id="aistatus" role="status"></p>`;
   const saved=()=>`<p>${p.name} · termina em ${esc(c.key.slice(-4))}</p>
     <div class="row mid"><button class="btn" data-ai="change">Trocar</button><button class="btn red" data-ai="forget">Apagar</button></div>`;
@@ -286,7 +287,7 @@ app.addEventListener('click',async ev=>{
 function showProvider(id){
   const p=AI[id];
   for(const x of app.querySelectorAll('[data-ai=prov]'))x.setAttribute('aria-pressed',x.dataset.p===id);
-  $('aikey').placeholder=p.hint;$('ailink').href=p.keys;$('ailink').textContent='Criar chave na '+p.site+' →';
+  $('aikey').placeholder=p.hint;$('ailink').href=p.keys;$('ailink').innerHTML='Criar chave na '+esc(p.site)+' '+ICON.go;
 }
 const logged=()=>!!localStorage.getItem('mt-cloud');
 app.addEventListener('change',ev=>{

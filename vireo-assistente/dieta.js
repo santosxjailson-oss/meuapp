@@ -1,9 +1,10 @@
 import './dashboard.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 import { aiButton, aiConfig, aiTo, aiReadDiet, aiRound, amountOf } from './ai.js';
 /* Módulo Dieta do app Vireo. Expõe window.criarDieta(api); quem chama é o app.js.
    Não depende de bibliotecas. Todo texto do usuário passa por esc() antes de virar HTML. */
 window.criarDieta = (api) => {
-  const { esc, num, br, clone, uid, put, toast, dlg, shell, today, dm, iso, toD, render, check, fold } = api;
+  const { esc, num, br, clone, uid, put, toast, dlg, shell, today, dm, iso, toD, render, check, fold, shift, dayNav } = api;
   const $ = (i) => document.getElementById(i);
   const stores = { diet: {}, dietlog: {}, foods: {}, combos: {} }; // espelho das coleções, preenchido por loadRecords (storage.js)
   const K = [['kcal', 'Calorias', 'kcal'], ['p', 'Proteína', 'g'], ['c', 'Carboidratos', 'g'], ['g', 'Gorduras', 'g']];
@@ -122,7 +123,6 @@ window.criarDieta = (api) => {
     return { date: d, note: s?.note || '', meals: order([...clone(old), ...clone(plan().meals).filter((m) => applies(m, w) && !used.has(root(m))).map((m) => ({ ...m, done: false, own: false }))]) };
   }
   const load = () => (log = build(date || today()));
-  const shift = (d, n) => { const x = toD(d); x.setDate(x.getDate() + n); return iso(x); };
 
   /* repetir o dia anterior: copia o que foi feito, sem marcar e sem mexer no que já está feito */
   const eaten = () => (stores.dietlog[shift(log.date, -1)]?.meals || []).filter((m) => m.done && !m.skip && m.items.length);
@@ -189,7 +189,7 @@ window.criarDieta = (api) => {
     return `<li class="${day && m.done ? 'done' : cur || (!day && open) ? 'now' : ''}"><article class="card ex meal${open ? ' open' : ''}${cur ? ' current' : ''}" data-m="${esc(m.id)}"><div class="head"><div><h3><button class="toggle" data-a="toggle" aria-expanded="${open}"><span>${esc(m.name)}${m.time ? ` <small>${esc(m.time)}</small>` : ''}</span></button></h3><p class="mute">${meta}</p></div>
       <button class="more" data-a="menu" aria-label="Mais ações de ${esc(m.name)}">${MORE}</button>${day && m.items.length ? `<button class="ok" data-a="done" aria-pressed="${!!m.done}" aria-label="${esc(m.name)} feita">${check}</button>` : ''}</div>
       <div class="exbody">${m.options ? `<div class="days opts" role="group" aria-label="Opções de ${esc(m.name)}">${m.options.map((o) => `<button data-opt="${esc(o.id)}" aria-pressed="${o.id === m.option}" aria-label="Opção ${esc(o.name)}">Opção ${esc(o.name)}</button>`).join('')}</div>` : ''}${m.items.length ? `<div class="list nested">${m.items.map((x) => x.text ? `<button data-a="item" data-i="${esc(x.id)}" aria-label="Editar ${esc(x.name)}"><span class="t">${esc(x.name)}</span></button>` : `<button data-a="item" data-i="${esc(x.id)}" aria-label="Editar ${esc(x.name)}"><span class="t">${esc(x.name)}<br><span class="mute">${esc(amount(x))}</span></span><span class="mute">${x.kcal === '' ? 'sem calorias' : show(x.kcal, 'kcal') + ' kcal'}</span></button>`).join('')}</div>` : ''}
-      <div class="row"><button class="link" data-a="add">+ Alimento</button>${again ? `<button class="link" data-a="repeat">Repetir ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div></div></article></li>`;
+      <div class="row"><button class="link" data-a="add">${ICON.plus} Alimento</button>${again ? `<button class="link" data-a="repeat">Repetir ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div></div></article></li>`;
   };
   // seção recolhível; lembra se estava aberta enquanto o app está aberto
   function week() {
@@ -204,17 +204,15 @@ window.criarDieta = (api) => {
     const day = tab === 'dia', next = day ? list.find((m) => !m.done)?.id : null, copy = day && eaten().some(differs);
     const empty = `<div class="card empty"><h2>${title}</h2><p>${text}</p><div class="row">${day ? '' : '<button class="btn" data-a="import">Importar dieta</button>'}<button class="btn main" data-a="newmeal">Adicionar refeição</button></div></div>`;
     return `<section class="sec"><div class="head"><h2>Refeições</h2>${copy ? `<button class="link" data-a="copyday">Copiar ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div>
-      ${list.length ? `<ol class="tl">${list.map((m) => card(m, next)).join('')}</ol>${day ? '<div class="row"><button class="link" data-a="newmeal">+ Adicionar refeição</button></div>' : ''}` : empty}</section>`;
+      ${list.length ? `<ol class="tl">${list.map((m) => card(m, next)).join('')}</ol>${day ? '<div class="row"><button class="link" data-a="newmeal">${ICON.plus} Adicionar refeição</button></div>' : ''}` : empty}</section>`;
   };
-  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const dayLabel = (d) => { const x = toD(d), n = `${x.getDate()} ${MES[x.getMonth()]}`; return d === today() ? 'Hoje, ' + n : d === shift(today(), -1) ? 'Ontem, ' + n : WD[x.getDay()] + ', ' + n; };
   const firstLine = (s) => esc(String(s || '').split('\n')[0].slice(0, 48));
   const comboList = () => Object.entries(stores.combos).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt'));
   const comboInfo = (c) => (c.items.length === 1 ? '1 item' : c.items.length + ' itens') + (c.items.some((x) => !x.text) ? ', ' + show(sum([c]).kcal, 'kcal') + ' kcal' : '');
   function combos() {
     const C = comboList();
     const rows = C.map(([id, c]) => `<div><span class="t"><strong>${esc(c.name)}</strong><span class="mute">${comboInfo(c)}</span></span><button class="link" data-a="editcombo" data-c="${esc(id)}" aria-label="Editar ${esc(c.name)}">Editar</button><button class="link" data-a="delcombo" data-c="${esc(id)}" aria-label="Excluir ${esc(c.name)}">Excluir</button></div>`).join('');
-    return fold('combos', 'Refeições prontas', C.length ? String(C.length) : 'Tapioca com queijo, cuscuz com ovo…', `${C.length ? `<div class="list nested">${rows}</div>` : '<p class="mute">Monte uma vez e registre tudo com um toque em Adicionar alimento.</p>'}<div class="row"><button class="link" data-a="newcombo">+ Criar refeição pronta</button></div>`);
+    return fold('combos', 'Refeições prontas', C.length ? String(C.length) : 'Tapioca com queijo, cuscuz com ovo…', `${C.length ? `<div class="list nested">${rows}</div>` : '<p class="mute">Monte uma vez e registre tudo com um toque em Adicionar alimento.</p>'}<div class="row"><button class="link" data-a="newcombo">${ICON.plus} Criar refeição pronta</button></div>`);
   }
   function view() {
     load();
@@ -229,15 +227,15 @@ window.criarDieta = (api) => {
       return shell('Dieta', P.meals.length ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${aiButton('dieta')}${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
         ${section(list, P.meals.length ? 'Nenhuma refeição neste dia da semana' : 'Nenhuma refeição no plano', 'Cadastre as refeições que se repetem. Elas aparecem no Diário nos dias escolhidos, prontas para marcar.')}
         <div class="sec">${combos()}${P.tips != null ? fold('tips', 'Orientações', firstLine(P.tips), `<label>Texto das orientações<textarea id="dtips" maxlength="4000" rows="8">${esc(P.tips)}</textarea></label>`) : ''}${F.length ? fold('foods', 'Alimentos salvos', F.length === 1 ? '1 alimento' : F.length + ' alimentos', saved) : ''}</div>
-        <p class="mute sec">Alimentos das tabelas TACO, 4ª ed., NEPA/UNICAMP, 2011, e TBCA, FoRC/USP (tbca.net.br).</p>${P.meals.length ? fab('newmeal', '+ Adicionar refeição') : ''}`);
+        <p class="mute sec">Alimentos das tabelas TACO, 4ª ed., NEPA/UNICAMP, 2011, e TBCA, FoRC/USP (tbca.net.br).</p>${P.meals.length ? fab('newmeal', `${ICON.plus} Adicionar refeição`) : ''}`);
     }
     const M = log.meals.filter((m) => !m.skip), now = log.date === today(), eat = sum(M.filter((m) => m.done));
-    const nav = `<div class="daynav"><button data-a="prevday" aria-label="Dia anterior">‹</button><label class="datepill"><span>${dayLabel(log.date)}</span><input type="date" id="ddate" aria-label="Data" value="${esc(log.date)}" max="${today()}"></label><button data-a="nextday" aria-label="Próximo dia"${now ? ' disabled' : ''}>›</button></div>`;
+    const nav = dayNav(log.date, 'ddate');
     const main = `<b id="dkcal">${show(eat.kcal, 'kcal')}</b>${g ? ' / ' + show(g, 'kcal') : ''} kcal`;
     return shell('Dieta', nav, tabs, `${summary(eat, goal, main, now && g ? `<span id="dleft">${left(eat, goal)}</span>` : 'Consumido', has ? '' : goalBtn)}
       ${section(M, 'Nenhuma refeição neste dia', 'Adicione uma aqui ou monte sua rotina em Plano.')}
       <div class="sec">${combos()}${fold('note', 'Observações', firstLine(log.note) || 'Fome, água, refeição fora de casa', `<label>Anotação do dia<textarea id="dnote" maxlength="1000" placeholder="Fome, água, refeição fora de casa">${esc(log.note)}</textarea></label>`)}${week()}</div>
-      ${fab('quick', '+ Registrar alimento')}`);
+      ${fab('quick', `${ICON.plus} Registrar alimento`)}`);
   }
 
   /* dados de hoje para a tela Início; abrir a Dieta a partir dele mostra o diário de hoje */
@@ -298,7 +296,7 @@ window.criarDieta = (api) => {
       plano && b('newopt', 'Nova opção'), plano && m.options && b('delopt', `Excluir opção ${esc(m.options.find((o) => o.id === m.option)?.name || '')}`),
       plano && (m.days?.length || 7) > 1 && b('asksplit', 'Mudar só na ' + WDL[w] + '<span class="mute">Pede confirmação</span>'),
       b('delmeal', plano ? 'Excluir refeição' : 'Excluir só deste dia', true)].filter(Boolean);
-    dlg.innerHTML = `<div class="stk" data-m="${esc(m.id)}"><div class="sheethead"><div><h2>${esc(m.name)}</h2>${m.time ? `<p class="mute">${esc(m.time)}</p>` : ''}</div><button type="button" class="x" data-x aria-label="Fechar">×</button></div><div class="acts">${list.join('')}</div></div>`;
+    dlg.innerHTML = `<div class="stk" data-m="${esc(m.id)}"><div class="sheethead"><div><h2>${esc(m.name)}</h2>${m.time ? `<p class="mute">${esc(m.time)}</p>` : ''}</div><button type="button" class="x" data-x aria-label="Fechar">${ICON.close}</button></div><div class="acts">${list.join('')}</div></div>`;
     const wire = () => dlg.querySelectorAll('[data-a]').forEach((el) => (el.onclick = () => {
       if (el.dataset.a === 'asksplit') {
         dlg.querySelector('.acts').outerHTML = `<p>A refeição passa a ter uma cópia própria na ${WDL[w]}. Mudanças nessa cópia não afetam os outros dias.</p><div class="row"><button type="button" class="btn main" data-a="split">Mudar só na ${WDL[w]}</button><button type="button" class="btn" data-x>Cancelar</button></div>`;
@@ -311,10 +309,10 @@ window.criarDieta = (api) => {
   const newCombo = (items = []) => ({ id: uid(), name: '', items: clone(items).map((x) => ({ ...x, id: uid() })) });
   function comboForm(draft) {
     const old = stores.combos[draft.id];
-    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><h2>${old ? 'Editar refeição pronta' : 'Nova refeição pronta'}</h2><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><h2>${old ? 'Editar refeição pronta' : 'Nova refeição pronta'}</h2><button type="button" class="x" data-x aria-label="Fechar">${ICON.close}</button></div>
       <label>Nome<input id="dcn" required maxlength="60" autocomplete="off" placeholder="Ex.: Tapioca com queijo" value="${esc(draft.name)}"></label>
       ${draft.items.length ? `<div class="list nested">${draft.items.map((x) => `<div><span class="t">${esc(x.name)}${x.text ? '' : `<span class="mute">${esc(amount(x))}${x.kcal === '' ? '' : ', ' + show(x.kcal, 'kcal') + ' kcal'}</span>`}</span>${x.text ? '' : `<button type="button" class="link" data-e="${esc(x.id)}" aria-label="Editar ${esc(x.name)}">Editar</button>`}<button type="button" class="link" data-r="${esc(x.id)}" aria-label="Remover ${esc(x.name)}">Remover</button></div>`).join('')}</div><p class="mute">Total: ${comboInfo(draft)}</p>` : '<p class="mute">Adicione os alimentos que fazem parte dela.</p>'}
-      <div class="row"><button type="button" class="link" id="dcadd">+ Alimento</button></div><p class="mute" id="dchint" role="status"></p>${actions(old)}</form>`;
+      <div class="row"><button type="button" class="link" id="dcadd">${ICON.plus} Alimento</button></div><p class="mute" id="dchint" role="status"></p>${actions(old)}</form>`;
     $('dcn').oninput = () => (draft.name = $('dcn').value);
     $('dcadd').onclick = () => foodForm(draft);
     dlg.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => foodForm(draft, draft.items.find((x) => x.id === b.dataset.e))));
@@ -425,11 +423,11 @@ window.criarDieta = (api) => {
       const opt = meal?.options?.find((o) => o.id === meal.option);
       return [meal && esc(meal.name), meal?.time && esc(meal.time), opt && 'Opção ' + esc(opt.name)].filter(Boolean).join(' · ');
     };
-    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2><p class="mute" id="dsub"></p></div><button type="button" class="x" ${draft ? 'id="dback" aria-label="Voltar">‹' : 'data-x aria-label="Fechar">×'}</button></div>
+    dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><div><h2>${it ? 'Editar alimento' : 'Adicionar alimento'}</h2><p class="mute" id="dsub"></p></div><button type="button" class="x" ${draft ? `id="dback" aria-label="Voltar">${ICON.left}` : `data-x aria-label="Fechar">${ICON.close}`}</button></div>
       ${targets.length ? `<label id="dpick">Refeição<select id="dmeal">${targets.map((x) => `<option value="${esc(x.id)}"${x.id === mealId ? ' selected' : ''}>${esc(x.name)}${pending.includes(x) ? ' (nova)' : ''}</option>`).join('')}</select></label>` : ''}
       <label id="dnl">Alimento<input id="dn" type="search" required maxlength="100" autocomplete="off" placeholder="Busque ou digite um novo" value="${esc(it?.name)}"></label><p class="mute" id="drec" hidden>Usados com frequência</p><div class="list results" id="dres" role="group" aria-label="Resultados da busca"></div>
       <p class="chosen" id="dhead" hidden><strong id="dchosen"></strong><button type="button" class="link" id="dchg">Trocar alimento</button></p>
-      <div id="dform"><div class="qty"><label for="dq">Quantidade</label><div class="stepper"><button type="button" data-s="-1" aria-label="Diminuir">−</button><input id="dq" inputmode="decimal" maxlength="8" autocomplete="off" required value="${esc(br(it?.qty ?? 100))}"><button type="button" data-s="1" aria-label="Aumentar">+</button><select id="du" aria-label="Unidade"></select></div><span class="mute" id="dqt"></span></div>
+      <div id="dform"><div class="qty"><label for="dq">Quantidade</label><div class="stepper"><button type="button" data-s="-1" aria-label="Diminuir">${ICON.minus}</button><input id="dq" inputmode="decimal" maxlength="8" autocomplete="off" required value="${esc(br(it?.qty ?? 100))}"><button type="button" data-s="1" aria-label="Aumentar">${ICON.plus}</button><select id="du" aria-label="Unidade"></select></div><span class="mute" id="dqt"></span></div>
       <div id="dwbox" hidden><label>Gramas na medida<input id="dw" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(br(it?.w ?? ''))}"></label></div>
       <div class="units quick" role="group" aria-label="Quantidades comuns" id="dquick"></div>
       <div class="preview" id="dpv" role="status"></div>
@@ -467,7 +465,7 @@ window.criarDieta = (api) => {
       if (!T) hint('A tabela de alimentos não carregou. Preencha os valores do rótulo.');
       const words = norm(q).split(/\s+/).filter(Boolean);
       const ready = it || draft ? [] : comboList().filter(([, c]) => words.every((w) => norm(c.name).includes(w))).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0)).slice(0, 6).map(([combo, c]) => ({ ...c, combo }));
-      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) { chosen = true; more(); } reveal(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">+</button>` : ''}</div>`).join('') + (typed && found.length && !it ? `<button type="button" data-new><span class="t">Usar “${esc(q.trim())}” como novo alimento</span></button>` : '');
+      found = [...ready, ...search(q, T)]; $('drec').hidden = typed || !found.length; if (typed && !found.length) { chosen = true; more(); } reveal(); $('dres').innerHTML = found.map((x, i) => x.combo ? `<button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">Refeição pronta · ${comboInfo(x)}</span></button>` : `<div class="res"><button type="button" data-r="${i}"><span class="t">${esc(x.name)}</span><span class="mute">${x.kcal === '' ? '' : show(x.kcal, 'kcal') + ' kcal em '}${esc(amount(x))}${x.src ? ' · ' + x.src : ''}</span></button>${!it && !x.src ? `<button type="button" class="plus" data-add="${i}" aria-label="Adicionar ${esc(x.name)}, ${esc(amount(x))}">${ICON.plus}</button>` : ''}</div>`).join('') + (typed && found.length && !it ? `<button type="button" data-new><span class="t">Usar “${esc(q.trim())}” como novo alimento</span></button>` : '');
     };
     // proporção entre o que está no formulário e a referência; por peso quando os dois lados têm gramas
     const factor = (q) => { const now = grams({ qty: q, unit, w: wval() }), ref = grams(base); return now && ref ? now / ref : unit === base.unit && !base.w ? q / base.qty : 0; };

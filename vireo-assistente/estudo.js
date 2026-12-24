@@ -1,4 +1,5 @@
 import './ai.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 /* Módulo Estudo: ciclo com peso, resumo e questões gerados pela IA, revisão em 1, 7 e 30 dias
    caderno de questões e bancas. Coleção `study`: plan, pos, bancas, guia-<banca>, sum-<tópico>,
    q-<id>, c-<id> (flashcards) e log-<data>-<id>.
@@ -254,7 +255,7 @@ function cardList(){
 }
 function cardScreen(){
   const c=study[rc.ids[rc.i]],main=(label,a,extra='')=>`<button class="btn${extra} wide" data-st="${a}">${label}</button>`;
-  return shell('Cartões','<button class="link" data-st="endcards">‹ Ciclo</button>','',`<div class="study">
+  return shell('Cartões',`<button class="link" data-st="endcards">${ICON.left} Ciclo</button>`,'',`<div class="study">
   <p class="mute">${rc.i+1} de ${rc.ids.length} · ${esc(topicName(c.topic))}</p>
   <section class="card study flash" aria-live="polite"><p class="mute">${rc.show?'Resposta':KINDS[c.type]||''}</p><p class="pre">${esc(rc.show?c.back:c.front)}</p></section>
   <div class="quizfoot">${rc.show?main('Acertei','hit',' main')+main('Errei','miss'):main('Mostrar resposta','show',' main')}</div></div>`);
@@ -338,7 +339,7 @@ function panelScreen(){
 }
 const part=(title,rows)=>rows?.length?`<section class="card"><h3>${title}</h3><ul>${rows.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:'';
 const TABS={resumo:'Resumo',examples:'Exemplos',traps:'Pegadinhas'};
-const back='<button class="link" data-st="home">‹ Ciclo</button>';
+const back=`<button class="link" data-st="home">${ICON.left} Ciclo</button>`;
 function studyScreen(){
   const own=study['sum-'+s.topic],sum=own||base[s.topic],key=!!aiConfig().key,gen='sum-'+s.topic;
   const goal=subjectOf(s.topic)?.english?15:50,tab=s.tab||'resumo';
@@ -367,9 +368,9 @@ const page=()=>s.ids.slice(start(),start()+5);
 const open=()=>page().filter(id=>study[id]&&!study[id].bad&&s.chosen[id]===undefined);
 function mark(id){
   const q=study[id];
-  if(!q||q.bad)return['–','contestada'];
-  if(s.chosen[id]!==undefined)return s.chosen[id]===q.answer?['✓','certa']:['✗','errada'];
-  return s.pick[id]===undefined?['','sem resposta']:['•','respondida'];
+  if(!q||q.bad)return[ICON.minus,'contestada'];
+  if(s.chosen[id]!==undefined)return s.chosen[id]===q.answer?[ICON.check,'certa']:[ICON.close,'errada'];
+  return s.pick[id]===undefined?['','sem resposta']:[ICON.dot,'respondida'];
 }
 function quizScreen(){
   if(!s.ids.length&&s.mode!=='list'&&!running.has(qkey()))s.ids=fresh(s.topic,s.banca).slice(0,s.size).map(q=>q.id);

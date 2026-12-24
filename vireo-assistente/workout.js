@@ -1,5 +1,6 @@
 import './treino.js'; // ordem de execução: não remova
-import { $, D, app, clone, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
+import { ICON } from './icones.js';
+import { $, CHECK, D, app, clone, cur, dlg, esc, items, norm, num, plan, render, sess, setCur, setDate, setDay, setRestEnd, startClock, toast, touched, uid, view } from './app.js';
 import { prefs, put, settingsKey } from './storage.js';
 import { blank, changePlan, frac, fromPlan, inPlan, keeping, open_, saveCur, scopeField } from './treino.js';
 import { clock, completed, elapsed, fmt, metrics, muscle, sameEx, volume, prefsHint } from './dashboard.js';
@@ -42,10 +43,15 @@ export function begin(){
   if(paused.length)toast((paused.length>1?'Cronômetros pausados: ':'Cronômetro pausado: ')+paused.join(', ')+'.');
   enableSound();cur.startedAt=Date.now();saveCur();wake();
 }
+// Botões do bloco são só ícone: o nome fica no aria-label e no title.
+const iconButton=(a,label,svg,cls='',hidden=false)=>`<button class="btn ${cls}" data-a="${a}" aria-label="${label}" title="${label}" ${hidden?'hidden':''}>${svg}</button>`;
+export const startButton=()=>iconButton('start',(cur.startedAt?'Pausar':cur.duration?'Retomar':'Iniciar')+' treino',cur.startedAt?ICON.pause:ICON.play,'main',cur.finished);
 export function sessionBar(){
   return `<div class="card session">
   <div><span class="mute">${cur.finished?'Duração':'Tempo de treino'}</span><strong id="duration">${cur.finished&&!cur.duration?'—':clock(elapsed(cur))}</strong></div>
-  <button class="btn main" data-a="start" ${cur.finished?'hidden':''}>${cur.startedAt?'Pausar':cur.duration?'Retomar':'Iniciar treino'}</button>
+  ${cur.finished?'':iconButton('add','Adicionar exercício',ICON.plus)}
+  ${startButton()}
+  ${cur.finished?'':iconButton('finish','Concluir treino',CHECK)}
   <button id="next" class="link" data-a="next"></button>
   <div class="prog" role="progressbar" aria-label="Séries feitas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac())}"><i id="prog" style="width:${frac()}%"></i></div></div>`;
 }
@@ -99,7 +105,7 @@ export function finish(){
   setRestEnd(0);$('rest').hidden=true;render();
   dlg.innerHTML=`<div class="stk"><h2>Treino concluído</h2>
     ${metrics([['Séries',completed(cur).length],['Volume',fmt(volume(cur))+' kg'],['Duração',cur.duration?clock(cur.duration):'—'],['Cardio',esc(cur.cardio||0)+' min']])}
-    <button class="btn main" data-x>Fechar</button><a class="link" href="#evolucao" data-x>Ver evolução →</a></div>`;
+    <button class="btn main" data-x>Fechar</button><a class="link" href="#evolucao" data-x>Ver evolução ${ICON.go}</a></div>`;
   dlg.showModal();
 }
 // Descarta o treino iniciado; o dia volta a seguir a ficha.

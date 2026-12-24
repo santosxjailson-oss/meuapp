@@ -14,6 +14,7 @@ O app ativo é `vireo-assistente/`. Antes de mudar qualquer coisa nele, leia [vi
 - Data do treino é local: nunca use `toISOString()` para ela.
 - Quem altera `plan` ou `sess` chama `put()` logo em seguida.
 - CSS usa só os tokens de `tokens.css`. Celular primeiro; alvos de toque de 44 px; respeitar `prefers-reduced-motion`.
+- Ícone, inclusive novo, vem sempre da biblioteca Lucide animada (`icones.js`/`icones.json`): não desenhe SVG à mão, não use emoji nem outra biblioteca. Detalhes em "Design system" no `HANDOFF.md`.
 - `taco.json` e `tbca.json` são bases de referência: não edite sem pedido explícito, e mantenha o crédito da TACO na tela Plano.
 - Ao mudar comportamento, telas ou formato de dados, atualize o `HANDOFF.md`.
 

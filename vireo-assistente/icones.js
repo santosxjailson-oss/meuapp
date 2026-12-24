@@ -1,5 +1,21 @@
 // Biblioteca Lucide 1.87.0 animada em CSS. Licença (ISC e MIT) em icones.json.
 // Módulo sem dependências nem efeito ao carregar: fica fora da corrente de importação.
+// Cópias fixas da saída de icone(), para telas que montam HTML sem esperar o JSON.
+// O CSS da animação delas fica no fim de style.css.
+export const ICON={
+  plus:'<svg class="a-plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M5 12h14"/><path class="e2" pathLength="1" d="M12 5v14"/></svg>',
+  minus:'<svg class="a-minus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M5 12h14"/></svg>',
+  play:'<svg class="a-play" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>',
+  pause:'<svg class="a-pause" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="e1" pathLength="1" x="14" y="3" width="5" height="18" rx="1"/><rect class="e2" pathLength="1" x="5" y="3" width="5" height="18" rx="1"/></svg>',
+  left:'<svg class="a-chevron-left" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="m15 18-6-6 6-6"/></svg>',
+  right:'<svg class="a-chevron-right" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="m9 18 6-6-6-6"/></svg>',
+  up:'<svg class="a-arrow-up" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="m5 12 7-7 7 7"/><path class="e2" pathLength="1" d="M12 19V5"/></svg>',
+  down:'<svg class="a-arrow-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M12 5v14"/><path class="e2" pathLength="1" d="m19 12-7 7-7-7"/></svg>',
+  go:'<svg class="a-arrow-right" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M5 12h14"/><path class="e2" pathLength="1" d="m12 5 7 7-7 7"/></svg>',
+  close:'<svg class="a-x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M18 6 6 18"/><path class="e2" pathLength="1" d="m6 6 12 12"/></svg>',
+  check:'<svg class="a-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M20 6 9 17l-5-5"/></svg>',
+  dot:'<svg class="a-dot" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="e1" pathLength="1" cx="12" cy="12" r="1"/></svg>'};
+
 let lib; const styled = new Set();
 
 const carregar = () => lib ??= fetch(new URL('./icones.json', import.meta.url))

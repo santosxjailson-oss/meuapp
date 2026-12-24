@@ -1,8 +1,9 @@
 import './dieta.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 import { backup, connect, memo, put } from './storage.js';
 import { analytics, calendar, clock, compare, cutoff, elapsed, finished, inicio, monthOffset, perfil, setMonthOffset, titleOf } from './dashboard.js';
 import { addEx, adjust, card, editEx, ficha, frac, importPlan, saveCur, savePlan, modes, train, treino } from './treino.js';
-import { begin, cancel, enableSound, exKey, finish, highlight, launch, openEx, signal, substitute, wake } from './workout.js';
+import { begin, cancel, enableSound, exKey, finish, highlight, launch, openEx, signal, startButton, substitute, wake } from './workout.js';
 import { aiFindImages } from './ai.js';
 import { studyToday, studyView } from './estudo.js';
 export const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
@@ -20,6 +21,17 @@ export let view='treino',day=null,date=null,plan={},sess={},ready=false,cur=null
 export const CHECK='<svg class="a-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="e1" pathLength="1" d="M20 6 9 17l-5-5"/></svg>';
 // ícones animam uma vez ao tocar, passar o ponteiro ou focar; :hover ficaria preso no toque
 for(const ev of ['pointerover','focusin','click'])document.addEventListener(ev,e=>{const b=e.target.closest?.('a,button');if(!b||b.classList.contains('anima')||!b.querySelector('svg[class^="a-"]'))return;b.classList.add('anima');setTimeout(()=>b.classList.remove('anima'),2400)});
+
+// Seletor de dia com setas, usado na Dieta e no Treino.
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+export const shift=(d,n)=>{const x=toD(d);x.setDate(x.getDate()+n);return iso(x)};
+export const dayNav=(d,id)=>{const x=toD(d),now=d===today();
+  return `<div class="daynav"><button data-a="prevday" aria-label="Dia anterior">${ICON.left}</button><label class="datepill"><span>${now?'Hoje':d===shift(today(),-1)?'Ontem':DS[x.getDay()]}, ${x.getDate()} ${MES[x.getMonth()]}</span><input type="date" id="${id}" aria-label="Data" value="${esc(d)}" max="${today()}"></label><button data-a="nextday" aria-label="Próximo dia"${now?' disabled':''}>${ICON.right}</button></div>`};
+// Troca a data do treino e leva o dia da semana junto; dia sem ficha nem registro mantém o treino atual.
+function goDate(v){
+  if(!v||v>today())return;
+  const prev=day;date=v===today()?null:v;day=toD(v).getDay();if(!items(day).length&&!sess[v+'-'+day])day=prev;cur=null;render();
+}
 
 /* dados */
 export const items=d=>plan[d]?.items||[],key=()=>(date||today())+'-'+day;
@@ -87,7 +99,7 @@ const rest=n=>{if(!(n>0))return;enableSound();alerted=false;restEnd=Date.now()+n
 $('rest').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;if(t==='0'){restEnd=0;$('rest').hidden=true}else{alerted=false;restEnd=Math.max(Date.now(),Math.max(Date.now(),restEnd)+t*1000);tick()}onRest()};
 
 /* módulo de dieta */
-export const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK,fold});
+export const dieta=criarDieta({esc,num,br,clone,uid,put,toast,dlg,shell,today,dm,iso,toD,render,check:CHECK,fold,shift,dayNav});
 
 /* ações */
 function see(k){
@@ -114,6 +126,7 @@ app.addEventListener('click',ev=>{
     render();
   }
   else if(a==='next'){const c=app.querySelector('.current');if(c){openEx.delete(exKey(cur.entries[+c.dataset.e]));highlight();c.scrollIntoView({block:'start'})}}
+  else if(a==='prevday'||a==='nextday'){goDate(shift(cur?.date||date||today(),a==='prevday'?-1:1));app.querySelector(`[data-a="${a}"]:not(:disabled)`)?.focus()}
   else if(a==='swap')substitute(e);
   else if(a==='adjust')adjust(i);
   else if(a==='add')addEx();
@@ -131,7 +144,7 @@ app.addEventListener('click',ev=>{
     }
   }
   else if(a==='done'){const r=b.closest('[data-s]'),s=e.sets[+r.dataset.s];s.done=!s.done;
-    if(s.done){if(!cur.startedAt&&!cur.duration&&cur.date===today()) {begin();app.querySelector('[data-a=start]').textContent='Pausar';app.querySelector('[data-a=cancel]').hidden=false}for(const f of r.querySelectorAll('input'))if(!f.value&&f.placeholder){f.value=f.placeholder;s[f.dataset.v]=num(f.placeholder)??''}if(!cur.finished)rest(+e.rest);if(s.reps==='')openEx.set(exKey(e),true)}
+    if(s.done){if(!cur.startedAt&&!cur.duration&&cur.date===today()) {begin();app.querySelector('[data-a=start]').outerHTML=startButton();app.querySelector('[data-a=cancel]').hidden=false}for(const f of r.querySelectorAll('input'))if(!f.value&&f.placeholder){f.value=f.placeholder;s[f.dataset.v]=num(f.placeholder)??''}if(!cur.finished)rest(+e.rest);if(s.reps==='')openEx.set(exKey(e),true)}
     b.setAttribute('aria-pressed',s.done);prog();saveCur();if(s.done&&!cur.finished){const next=r.closest('.ex').querySelector('.ok[aria-pressed=false]')||(s.reps!==''?app.querySelector('.current .ok[aria-pressed=false]'):null);next?.closest('[data-s]').scrollIntoView({block:'nearest'})}}
   else if(a==='more'||a==='less'){if(a==='less'&&touched({sets:e.sets.slice(-1)})&&!confirm('Remover a última série e os valores anotados?'))return;e.customSets=true;openEx.set(exKey(e),true);if(a==='more'){const z=e.sets[e.sets.length-1];e.sets.push({kg:z?.kg??'',reps:'',done:false})}else e.sets.pop();
     const c=b.closest('[data-e]');c.outerHTML=card(e,i);app.querySelector(`[data-e="${i}"] [data-a="${a}"]`)?.focus();prog();saveCur()}
@@ -154,7 +167,7 @@ app.addEventListener('change',ev=>{
   const t=ev.target;
   if(view==='dieta')return dieta.change(t);
   if(view==='estudo')return;
-  if(t.id==='date'&&t.value&&t.value<=today()){date=t.value===today()?null:t.value;day=toD(t.value).getDay();if(!items(day).length&&!sess[t.value+'-'+day])day=cur.day;cur=null;render()}
+  if(t.id==='date')goDate(t.value);
   else if(t.id==='exsel'){exSel=t.value;draw()}else if(t.id==='per'){per=t.value;render()}
 });
 export const route=()=>{

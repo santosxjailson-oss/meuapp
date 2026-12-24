@@ -33,7 +33,7 @@ const path=require('node:path');
   await click('[data-t="15"]');await click('[data-t="0"]');
   assert.equal(await p.evaluate(()=>Object.values(JSON.parse(localStorage['mt-db'])).filter(x=>x.startedAt).length),1);
   await click('[data-a=start]');
-  assert.equal(await p.innerText('[data-a=start]'),'Retomar');
+  assert.equal(await p.getAttribute('[data-a=start]','aria-label'),'Retomar treino');
   await click('[data-a=start]');
   await click('[data-e="1"] .toggle');await click('[data-e="1"] [data-a=swap]');
   await p.fill('#altName','Exercício alternativo');await click('#swap .main');
@@ -47,6 +47,14 @@ const path=require('node:path');
   // Ajuste só de hoje, com o formulário compartilhado.
   await click('[data-e="0"] [data-a=adjust]');await p.fill('#fp','33');await click('#exf .main');
   assert.match(await p.innerText('[data-e="0"]'),/pausa de 33 s/);
+  // Exercício fora da ficha, vindo do catálogo (simulado): entra só hoje.
+  await p.route('**/dist/exercises.json',r=>r.fulfill({json:[{id:'Cable_Crossover',name:'Cable Crossover',equipment:'cable',primaryMuscles:['chest']}],headers:{'access-control-allow-origin':'*'}}));
+  const ficha=()=>p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage['mt-db'])).filter(([k])=>k.startsWith('plan/'))));
+  const antes=await ficha();
+  await click('[data-a=add]');await p.fill('#axq','crossover');await click('#axres [data-r]');
+  assert.equal(await p.locator('.ex h3').last().innerText(),'Cable Crossover');
+  await p.waitForTimeout(600);assert.equal(await ficha(),antes);
+  await click('#undo');
   // Cancelar descarta o treino; Desfazer devolve.
   const gravado=async()=>{await p.waitForTimeout(600);return p.evaluate(()=>Object.keys(JSON.parse(localStorage['mt-db'])).some(k=>/sessions\/.*-1$/.test(k)))};
   p.once('dialog',d=>d.accept());await click('[data-a=cancel]');

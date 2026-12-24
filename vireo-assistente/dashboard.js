@@ -1,4 +1,5 @@
 import './storage.js'; // ordem de execução: não remova
+import { ICON } from './icones.js';
 import { D, DS, ORD, br, dieta, dm, esc, exSel, iso, items, norm, pad, per, pickDay, plan, real, sec, sess, shell, sorted, toD, today, fold } from './app.js';
 import { memo, prefs } from './storage.js';
 import { aiSettings } from './ai.js';
@@ -78,14 +79,18 @@ export function inicio(study){
   const line=diet?.line?`<div id="dhome">${diet.line}</div>`:'';
   const act=(x,cls)=>x.href?`<a class="btn ${cls}" href="${x.href}">${x.label}</a>`:`<button class="btn ${cls}" ${x.attrs}>${x.label}</button>`;
   const row=x=>{
-    const inner=`<span class="t"><strong>${esc(x.title)}</strong><span class="mute">${esc(x.detail)}</span></span><span class="go" aria-hidden="true">›</span>`;
+    const inner=`<span class="t"><strong>${esc(x.title)}</strong><span class="mute">${esc(x.detail)}</span></span><span class="go" aria-hidden="true">${ICON.right}</span>`;
     return x.href?`<a href="${x.href}">${inner}</a>`:`<button ${x.attrs}>${inner}</button>`;
   };
+  // o que se "inicia" vira botão de play ao lado do título; o resto continua com texto embaixo
+  const play=first&&['Iniciar treino','Continuar','Começar'].includes(first.label);
+  const head=first&&`<h2>${esc(first.title)}</h2><p>${esc(first.detail)}</p>`;
+  const playBtn=()=>{const a=`class="btn main" aria-label="${first.label}" title="${first.label}"`;return first.href?`<a ${a} href="${first.href}">${ICON.play}</a>`:`<button ${a} ${first.attrs}>${ICON.play}</button>`};
   return `<div class="top"><div class="in"><p class="dateLine">${now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${greeting+(prefs.name?', '+esc(prefs.name):'')}</h1></div></div>
   <div class="body"><div class="in">
-  <section class="hero">${first?`<div class="eyebrow">${first.meal&&!first.now?(first.at>now.getHours()*60+now.getMinutes()?'Próxima refeição':'Refeição pendente'):'Agora'}${first.when?' · '+esc(first.when):''}</div><h2>${esc(first.title)}</h2>
+  <section class="hero">${first?`<div class="eyebrow">${first.meal&&!first.now?(first.at>now.getHours()*60+now.getMinutes()?'Próxima refeição':'Refeição pendente'):'Agora'}${first.when?' · '+esc(first.when):''}</div>${play?`<div class="herorow"><div>${head}</div>${playBtn()}</div>`:`<h2>${esc(first.title)}</h2>
     ${first.meal&&line?line:`<p>${esc(first.detail)}</p>`}
-    <div class="${first.meal?'duo':''}">${act(first,'main')}${first.meal?'<button class="btn" data-a="dietplan">Ver plano</button>':''}</div>`
+    <div class="${first.meal?'duo':''}">${act(first,'main')}${first.meal?'<button class="btn" data-a="dietplan">Ver plano</button>':''}</div>`}`
     :'<h2>Tudo feito por hoje</h2><p>Nada mais pendente.</p>'}
   </section>
   ${rest.length?`<section class="sec"><h2>Ainda hoje</h2><div class="card list">${rest.map(row).join('')}</div></section>`:''}
@@ -117,7 +122,7 @@ export function calendar(){
   const offset=(first.getDay()+6)%7,total=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const perDay=new Map();
   for(const s of finished())perDay.set(s.date,(perDay.get(s.date)||0)+1);
-  return `<div class="head"><button class="btn" data-a="prevMonth" aria-label="Mês anterior">‹</button><strong>${first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</strong><button class="btn" data-a="nextMonth" aria-label="Próximo mês" ${monthOffset===0?'disabled':''}>›</button></div>
+  return `<div class="head"><button class="btn" data-a="prevMonth" aria-label="Mês anterior">${ICON.left}</button><strong>${first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</strong><button class="btn" data-a="nextMonth" aria-label="Próximo mês" ${monthOffset===0?'disabled':''}>${ICON.right}</button></div>
     <div class="calendar">${ORD.map(d=>`<small>${DS[d]}</small>`).join('')}${'<i></i>'.repeat(offset)}
     ${Array.from({length:total},(_,i)=>{
       const dt=shifted(i,first),n=perDay.get(dt);
