@@ -44,7 +44,7 @@ export const days=(list)=>`<div class="days" role="group" aria-label="Dia da sem
 export const shell=(title,right,under,body)=>`<div class="top"><div class="in"><div class="head"><h1>${title}</h1>${right}</div>${under}</div></div><div class="body"><div class="in">${body}</div></div>`;
 export function render(){
   const main=view==='ficha'||view==='evolucao'?'treino':view;
-  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('#nav>a').forEach(a=>a.hash==='#'+main?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!ready)return;
   if(day==null)day=pickDay();
   app.innerHTML=({inicio:()=>inicio(studyToday()),treino,ficha,evolucao,perfil,dieta:dieta.view,estudo:studyView})[view]();

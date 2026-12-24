@@ -74,8 +74,9 @@ function agenda(study,diet){
 function studyBlocks(study){
   const count=(q,one,many)=>q&&q+' '+(q===1?one:many);
   const review=[count(study.review,'questão','questões'),count(study.cards,'cartão','cartões')].filter(Boolean).join(' · ');
-  const block=(title,detail)=>`<a class="card" href="#estudo"><strong>${title}</strong><span class="mute">${esc(detail)}</span></a>`;
-  return `<section class="sec duo">${block('Questões do dia',study.next?study.next.subject+' · '+study.next.topic:'Bloco de hoje concluído')}${block('Revisão',review||'Nada para hoje')}</section>`;
+  // data-home: estudo.js abre a resolução no mesmo toque
+  const block=(title,detail,open)=>`<a class="card" href="#estudo"${open?` data-home="${open}"`:''}><strong>${title}</strong><span class="mute">${esc(detail)}</span></a>`;
+  return `<section class="sec duo">${block('Questões do dia',study.next?study.next.subject+' · '+study.next.topic:'Bloco de hoje concluído',study.next&&'next')}${block('Revisão',review||'Nada para hoje',review&&'review')}</section>`;
 }
 export function inicio(study){
   const now=new Date(),diet=dieta.agenda(),[first,...rest]=agenda(study,diet);

@@ -43,7 +43,7 @@ const path=require('node:path');
   assert.equal(await p.inputValue('#k0-0'),'27,5');
   assert.equal(await p.locator('.set[data-s]').count(),n);
   assert.equal(await p.innerText('[data-e="1"] h3'),'Exercício alternativo');
-  assert.equal(await p.locator('#nav a').count(),5);
+  assert.equal(await p.locator('#nav>a').count(),5);
   // Ajuste só de hoje, com o formulário compartilhado.
   await click('[data-e="0"] [data-a=adjust]');await p.fill('#fp','33');await click('#exf .main');
   assert.match(await p.innerText('[data-e="0"]'),/pausa de 33 s/);
@@ -67,7 +67,7 @@ const path=require('node:path');
   await click('[data-a=new]');await p.fill('#fn','Teste');await click('#exf .main');
   assert.equal(await p.locator('[data-p]').count(),6);
   await nav('evolucao');await p.waitForSelector('#ctitle');
-  assert.equal(await p.locator('#nav a[aria-current]').getAttribute('href'),'#treino');
+  assert.equal(await p.locator('#nav>a[aria-current]').getAttribute('href'),'#treino');
   assert.match(await p.innerText('#ctitle'),/27,5 kg/);
   assert.equal(await p.locator('#exsel option').first().innerText(),'Supino novo');
   await p.selectOption('#per','7');await check('evolucao');

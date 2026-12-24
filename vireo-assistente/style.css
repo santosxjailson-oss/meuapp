@@ -239,9 +239,9 @@ dialog .metrics div{padding:var(--sp-12)}
 /* ---------- Layout ---------- */
 #bar{display:flex;align-items:center;gap:var(--sp-10);padding:var(--sp-14) var(--sp-20) 0;font-size:var(--fs-label);color:var(--mute)}
 #bar b{font-weight:var(--fw-semibold);color:var(--ink)}
-#bar b,#nav>b{align-items:center;gap:var(--sp-8)}
+#bar b a,#nav>b a{display:flex;align-items:center;gap:var(--sp-8);min-height:var(--touch);color:inherit;text-decoration:none}
 #bar b{display:flex}
-#bar b::before,#nav>b::before{content:"";width:32px;height:32px;border-radius:var(--radius-sm);background:url(pwa/icone-192.png) center/cover;filter:var(--logo-filter)}
+#bar b a::before,#nav>b a::before{content:"";width:32px;height:32px;border-radius:var(--radius-sm);background:url(pwa/icone-192.png) center/cover;filter:var(--logo-filter)}
 .theme-btn{display:grid;place-items:center;width:var(--touch);height:var(--touch);border-radius:var(--radius-round);color:var(--ink)}
 #nav .theme-btn{display:none}
 #save2{margin-left:auto;text-align:right;font-size:var(--fs-small)}
@@ -263,8 +263,8 @@ dialog .metrics div{padding:var(--sp-12)}
 /* Navegação: barra flutuante embaixo no celular, painel lateral no desktop */
 #nav{position:fixed;z-index:var(--z-nav);inset:auto var(--nav-gap) calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius-pill);display:grid;grid-template-columns:repeat(5,1fr);padding:var(--sp-6)}
 #nav b,#save{display:none}
-#nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--tab-h);border-radius:var(--radius-pill);color:var(--ink);font-size:var(--fs-tab);font-weight:var(--fw-medium)}
-#nav a[aria-current]{color:var(--act);font-weight:var(--fw-strong);background:var(--fill)}
+#nav>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--tab-h);border-radius:var(--radius-pill);color:var(--ink);font-size:var(--fs-tab);font-weight:var(--fw-medium)}
+#nav>a[aria-current]{color:var(--act);font-weight:var(--fw-strong);background:var(--fill)}
 
 /* ---------- Telas ---------- */
 
@@ -422,7 +422,7 @@ body:has(.fab) #float{bottom:calc(var(--dock-fab) + env(safe-area-inset-bottom))
   #nav{inset:var(--nav-gap) auto var(--nav-gap) var(--nav-gap);width:var(--nav-w);display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-20) var(--sp-10);border-radius:var(--radius-panel)}
   #nav .theme-btn{display:grid;position:absolute;top:var(--sp-14);right:var(--sp-10)}
   #nav b{display:flex;font-size:var(--fs-h3);padding:var(--sp-4) var(--sp-12) var(--sp-20)}
-  #nav a{flex-direction:row;justify-content:flex-start;gap:var(--sp-12);padding:0 var(--sp-12);min-height:var(--touch);font-size:var(--fs-emph);border-radius:var(--radius-lg)}
+  #nav>a{flex-direction:row;justify-content:flex-start;gap:var(--sp-12);padding:0 var(--sp-12);min-height:var(--touch);font-size:var(--fs-emph);border-radius:var(--radius-lg)}
   #save{display:block;margin-top:auto;padding:var(--sp-12);font-size:var(--fs-label);color:var(--mute)}
   #app{margin-left:var(--nav-offset);padding-bottom:110px}
   .top{padding-top:var(--sp-48)}

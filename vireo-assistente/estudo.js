@@ -437,6 +437,18 @@ function startList(items){
 const inSubject=id=>{
   const pool=questions().filter(q=>ofBanca(q,selected()));
   if(!id)return pool.filter(q=>!subjectOf(q.topic));const topics=studyPlan().subjects.find(x=>x.id===id)?.topics.map(t=>t.id)||[];return pool.filter(q=>topics.includes(q.topic))};
+// Blocos do Início: o link leva a #estudo já na resolução. Bloco em andamento continua de onde parou.
+app.addEventListener('click',ev=>{
+  const open=ev.target.closest('[data-home]')?.dataset.home;
+  if(open==='next'){
+    if(!s||s.screen==='end'||s.mode==='list'){leave();startBlock()}
+    if(s){s.screen='quiz';resumeClock()}
+  }else if(open==='review'){
+    leave();
+    if(due().length)startList(due());
+    else rc={ids:dueCards().map(c=>c.id),i:0,show:false};
+  }
+});
 app.addEventListener('change',ev=>{
   if(view!=='estudo'||ev.target.id!=='sbanca')return;
   save('bancas',{...study.bancas,sel:ev.target.value});render();$('sbanca')?.focus({preventScroll:true});
