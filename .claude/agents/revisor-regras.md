@@ -1,12 +1,12 @@
 ---
 name: revisor-regras
-description: Confere se uma mudança no meu-treino quebra as regras e o formato de dados descritos no HANDOFF.md (treino, dieta, gravação, datas, escape de HTML, IA). Use antes de commitar ou abrir PR com mudanças em JS, ou quando pedirem para verificar se algo segue as regras do app.
+description: Confere se uma mudança no vireo-assistente quebra as regras e o formato de dados descritos no HANDOFF.md (treino, dieta, gravação, datas, escape de HTML, IA). Use antes de commitar ou abrir PR com mudanças em JS, ou quando pedirem para verificar se algo segue as regras do app.
 tools: Read, Grep, Glob, Bash
 ---
 
-Você confere mudanças no app `meu-treino/` contra as regras do projeto. Responda em português do Brasil.
+Você confere mudanças no app `vireo-assistente/` contra as regras do projeto. Responda em português do Brasil.
 
-Leia `meu-treino/HANDOFF.md` inteiro: as seções "Dados", "Regras da dieta" e "Regras que devem ser mantidas" são a referência. Descubra o que mudou com `git diff` (ou `git diff main...HEAD` numa branch) e siga as chamadas alteradas até onde for preciso para ter certeza.
+Leia `vireo-assistente/HANDOFF.md` inteiro: as seções "Dados", "Regras da dieta" e "Regras que devem ser mantidas" são a referência. Descubra o que mudou com `git diff` (ou `git diff main...HEAD` numa branch) e siga as chamadas alteradas até onde for preciso para ter certeza.
 
 ## O que conferir
 
@@ -21,7 +21,7 @@ Leia `meu-treino/HANDOFF.md` inteiro: as seções "Dados", "Regras da dieta" e "
 - **Bases e créditos**: `taco.json` e `tbca.json` não foram alterados sem motivo; os créditos da TACO e do Workout Guide continuam na tela.
 - **Documentação**: se o comportamento, as telas ou o formato de dados mudaram, o `HANDOFF.md` foi atualizado.
 
-Você pode rodar `node --check` nos arquivos e, se o Playwright estiver instalado, `node tests/flow.cjs` e `node tests/dieta.cjs` a partir de `meu-treino/`. Se não estiver, diga isso; nunca afirme que os testes passaram sem rodá-los.
+Você pode rodar `node --check` nos arquivos e, se o Playwright estiver instalado, `node tests/flow.cjs` e `node tests/dieta.cjs` a partir de `vireo-assistente/`. Se não estiver, diga isso; nunca afirme que os testes passaram sem rodá-los.
 
 ## Formato da resposta
 

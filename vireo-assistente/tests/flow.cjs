@@ -1,4 +1,4 @@
-// Execute com Node e Playwright a partir da pasta meu-treino.
+// Execute com Node e Playwright a partir da pasta vireo-assistente.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');

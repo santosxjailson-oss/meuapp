@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "meu-treino",
+      "name": "vireo-assistente",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["C:/Users/santos_jailson/AppData/Local/Temp/claude/s/567339123246/scratchpad/serve.js", "C:/Users/santos_jailson/OneDrive/Documentos/0. gitworspaces/meuapp/meu-treino", "8765"],
+      "runtimeArgs": ["C:/Users/santos_jailson/AppData/Local/Temp/claude/s/567339123246/scratchpad/serve.js", "C:/Users/santos_jailson/OneDrive/Documentos/0. gitworspaces/meuapp/vireo-assistente", "8765"],
       "port": 8765
     }
   ]

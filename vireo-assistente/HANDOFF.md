@@ -6,7 +6,7 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 - Página única em HTML, CSS e JavaScript puro, sem dependências nem build.
 - Os dados ficam no `localStorage` do navegador. Com login em Perfil, são copiados para o Supabase e sincronizados entre aparelhos (ver Nuvem). Sem login, o app funciona como antes.
-- Publicado como site estático no Render: https://meu-treino-txnf.onrender.com (pasta `meu-treino`, atualiza a cada push na `main`).
+- Publicado como site estático no Render: https://meu-treino-txnf.onrender.com (pasta `vireo-assistente`, atualiza a cada push na `main`).
 - A ficha inicial (`ficha.json`) só é lida se a chave `mt-db` ainda não existe. Não limpe os dados para atualizar a interface.
 
 ## Arquivos
@@ -36,9 +36,9 @@ App pessoal de musculação, em português do Brasil. O usuário monta a ficha p
 
 ## Como rodar
 
-Abra `meu-treino/index.html` pelo Live Preview do VS Code, ou sirva esta pasta por HTTP. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
+Abra `vireo-assistente/index.html` pelo Live Preview do VS Code, ou sirva esta pasta por HTTP. Não abra por `file://`. Use sempre o mesmo navegador, protocolo, host e porta, porque cada endereço tem seu próprio armazenamento.
 
-Testes, a partir de `meu-treino/`: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` (Playwright e Chromium). O Playwright não está instalado neste computador.
+Testes, a partir de `vireo-assistente/`: `node tests/flow.cjs` (Playwright e Chrome) ou `python3 tests/smoke.py` (Playwright e Chromium). O Playwright não está instalado neste computador.
 
 ## Telas
 

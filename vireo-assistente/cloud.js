@@ -54,7 +54,7 @@ async function syncNow(){
     seen.add(r.path);
     if(!state.cursor||r.synced_at>state.cursor)state.cursor=r.synced_at;
     const mine=out[r.path]??(first?local?.updatedAt:undefined);
-    if(mine>0&&mine>r.updated_at){out[r.path]=mine;continue}
+    if(mine>0&&mine>=r.updated_at){out[r.path]=mine;continue}
     delete out[r.path];
     if(r.data===null){if(local){delete next[key];changed=true}}
     else if(!local||local.updatedAt!==r.data.updatedAt){next[key]=r.data;changed=true}

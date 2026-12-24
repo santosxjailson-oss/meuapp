@@ -1,6 +1,6 @@
 # Handoff • Módulo Treino
 
-**Estado** — Implementado em `meu-treino/` (falta rodar os testes com Playwright). Proposta original para o app web. Os trechos abaixo são sugestões parciais. Manter o Android anterior e o arquivo histórico fora deste trabalho.
+**Estado** — Implementado em `vireo-assistente/` (falta rodar os testes com Playwright). Proposta original para o app web. Os trechos abaixo são sugestões parciais. Manter o Android anterior e o arquivo histórico fora deste trabalho.
 
 ## Resultado esperado
 
@@ -124,7 +124,7 @@ function editPrescription(index, fields, permanent = false) {
 
 ## 4. Critérios de aceite
 
-Executar a partir de `meu-treino/` com as dependências dos testes disponíveis. Ajustar `tests/flow.cjs` para selecionar os links internos explicitamente, pois o link de ficha sai do menu principal. Exemplo dentro do fluxo com a página `p` já carregada em Treinar.
+Executar a partir de `vireo-assistente/` com as dependências dos testes disponíveis. Ajustar `tests/flow.cjs` para selecionar os links internos explicitamente, pois o link de ficha sai do menu principal. Exemplo dentro do fluxo com a página `p` já carregada em Treinar.
 
 ```js
 await p.locator('.training-modes a[href="#ficha"]').click()

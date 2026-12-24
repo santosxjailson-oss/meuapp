@@ -1,8 +1,8 @@
 # meuapp
 
-O app ativo é `meu-treino/`. Antes de mudar qualquer coisa nele, leia [meu-treino/HANDOFF.md](meu-treino/HANDOFF.md): o arquivo descreve dados, telas e as regras que devem ser mantidas. `treino24-android/` (Capacitor) e `arquivo/` são versões antigas; só mexa nelas se for pedido.
+O app ativo é `vireo-assistente/`. Antes de mudar qualquer coisa nele, leia [vireo-assistente/HANDOFF.md](vireo-assistente/HANDOFF.md): o arquivo descreve dados, telas e as regras que devem ser mantidas. `treino24-android/` (Capacitor) e `arquivo/` são versões antigas; só mexa nelas se for pedido.
 
-## Regras do meu-treino
+## Regras do vireo-assistente
 
 - Tudo em português do Brasil: interface, mensagens, commits e documentação.
 - HTML, CSS e JavaScript puro, sem dependências, sem build e sem frameworks.
@@ -17,6 +17,6 @@ O app ativo é `meu-treino/`. Antes de mudar qualquer coisa nele, leia [meu-trei
 
 ## Testes
 
-A partir de `meu-treino/`: `node tests/flow.cjs`, `node tests/dieta.cjs` (Playwright + Chrome) ou `python3 tests/smoke.py`. O Playwright pode não estar instalado; se faltar, diga isso em vez de afirmar que os testes passaram.
+A partir de `vireo-assistente/`: `node tests/flow.cjs`, `node tests/dieta.cjs` (Playwright + Chrome) ou `python3 tests/smoke.py`. O Playwright pode não estar instalado; se faltar, diga isso em vez de afirmar que os testes passaram.
 
 Um hook do projeto (`.claude/hooks/check-syntax.js`) confere a sintaxe de cada `.js` e `.json` editado.
