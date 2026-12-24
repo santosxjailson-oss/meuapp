@@ -44,6 +44,30 @@ export function answer(q,right,today){
   return{...q,n:(q.n||0)+1,last:right,step,due};
 }
 
+// Cartão novo entra na fila para amanhã; daí em diante vale `answer`.
+export const newCard=(data,today)=>({...data,step:0,due:addDays(today,1),n:0});
+
+// Arquivo de cartões: "frente<tab>verso" ou "frente;verso", como o Anki exporta em texto.
+export function parseCards(text,fronts=[]){
+  const src=String(text??'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'),seen=new Set(fronts),cards=[];
+  let i=0,skipped=0,repeated=0;
+  const match=re=>{re.lastIndex=i;const m=re.exec(src);if(m)i=re.lastIndex;return m};
+  // Aspas só valem quando fecham o campo inteiro; senão são texto.
+  const field=plain=>{const q=match(/"((?:[^"]|"")*)"(?=[\t;\n]|$)/y);return q?q[1].replace(/""/g,'"'):match(plain)[0]};
+  const clean=v=>v.replace(/<br\s*\/?>/gi,'\n').replace(/<\/?[a-z][^<>]*>/gi,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim();
+  while(i<src.length){
+    if(match(/[ \t]*(#[^\n]*)?(\n|$)/y))continue;
+    const end=src.indexOf('\n',i),tab=src.slice(i,end<0?src.length:end).includes('\t');
+    const front=clean(field(tab?/[^\t\n]*/y:/[^;\n]*/y)),sep=match(/[\t;]/y)?.[0];
+    const back=sep?clean(field(sep==='\t'?/[^\t\n]*/y:/[^\n]*/y)):'';
+    match(/[^\n]*\n?/y);
+    if(!front||!back||front.length>500||back.length>1500)skipped++;
+    else if(seen.has(front))repeated++;
+    else{seen.add(front);cards.push({front,back})}
+  }
+  return{cards,skipped,repeated};
+}
+
 // Abaixo de 70% no último bloco concluído do tópico: reforço antes de avançar.
 export function needsReview(logs){
   const last=logs.filter(l=>l.done&&l.total).sort((a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0)).at(-1);

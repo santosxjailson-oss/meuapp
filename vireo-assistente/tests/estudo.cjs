@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const{pathToFileURL}=require('node:url');
 (async()=>{
-  const{BASE,queue,answer,question,needsReview,bancaId,parseBancas,score,advance,progress,mergeBank}=await import(pathToFileURL(path.join(__dirname,'..','ciclo.js')));
+  const{BASE,queue,answer,question,needsReview,bancaId,parseBancas,score,advance,progress,mergeBank,newCard,parseCards}=await import(pathToFileURL(path.join(__dirname,'..','ciclo.js')));
   const ids=BASE.subjects.flatMap(s=>s.topics.map(t=>t.id));assert.equal(new Set(ids).size,ids.length);
   const q=queue(BASE.subjects),count=id=>q.filter(s=>s.id===id).length;
   for(const s of BASE.subjects)assert.equal(count(s.id),s.weight);
@@ -68,6 +68,18 @@ const{pathToFileURL}=require('node:url');
   const relinked=mergeBank(BASE,bank,saved);
   assert.deepEqual([relinked.added,relinked.questions.length,relinked.questions[0].data.n],[0,1,3]);
   assert.equal(mergeBank(BASE,null,{}).questions.length,0);
+  // Cartões: entram na fila no dia seguinte e seguem 1, 7 e 30.
+  let c=newCard({topic:'t',type:'prazo',front:'f',back:'v'},'2026-12-31');
+  assert.deepEqual([c.step,c.due,c.n],[0,'2027-01-01',0]);
+  c=answer(c,true,c.due);assert.equal(c.due,'2027-01-08');
+  c=answer(c,true,c.due);assert.equal(c.due,'2027-02-07');
+  assert.equal(answer(c,true,c.due).due,'');
+  assert.equal(answer(c,false,c.due).due,'2027-02-08');
+  const lote=parseCards('\uFEFF#separator:tab\r\nPrazo?\t10 dias\ttag\r\nA;b;c\r\n<b>X</b>\tum<br>dois\r\nMenor?\tprazo < 10 dias\r\n"Q"\t"linha 1\nlinha ""2"""\r\nsem verso\r\n');
+  assert.deepEqual(lote.cards,[{front:'Prazo?',back:'10 dias'},{front:'A',back:'b;c'},{front:'X',back:'um\ndois'},{front:'Menor?',back:'prazo < 10 dias'},{front:'Q',back:'linha 1\nlinha "2"'}]);
+  assert.equal(lote.skipped,1);
+  assert.deepEqual(parseCards('a;1\na;2\nb;3',['b']),{cards:[{front:'a',back:'1'}],skipped:0,repeated:2});
+  assert.equal(parseCards('x'.repeat(501)+';v\nf;'+'y'.repeat(1501)).skipped,2);
   // Resumo base: todo tópico do plano pronto tem um, sem sobra, completo e com fonte https.
   const resumos=require('../resumos.json'),topicIds=BASE.subjects.flatMap(s=>s.topics.map(t=>t.id));
   assert.deepEqual(Object.keys(resumos).sort(),[...topicIds].sort());
