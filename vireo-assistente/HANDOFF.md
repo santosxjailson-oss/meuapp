@@ -109,6 +109,7 @@ Uma refeição pode ter `options: [{id,name,items}]` e `option` (id da opção a
 - `study/q-<id>`: `{ banca?, topic, stem, options, answer, why, n, last, step, due, bad }`. Um registro por questão. `bad` = contestada, fora da revisão e do placar.
   - Questão importada de prova real (Caderno de questões → Importar questões): leva `source` (concurso, ano e número), `why` vazio e id fixo vindo do arquivo. Formato do arquivo: `{ full, subjects: [{name,weight,topics:[nome]}], questions: [{id,subject,topic,banca,source,stem,options,answer}] }`. `mergeBank` (ciclo.js) casa matéria e tópico pelo nome, cria o que faltar, recusa item inválido ou longo sem cortar e não apaga progresso ao reimportar. Matéria com `weight` 0 fica fora do ciclo; cada tópico pode ser aberto por "Estudar" em Plano e desempenho. Os tópicos de `subjects` entram mesmo sem questão. Com `full: true`, quando há novidade, os pesos passam a ser os do arquivo e o que não está nele sai do ciclo. O arquivo é pessoal e não entra na pasta publicada.
 - `study/log-<data>-<id>`: `{ date, topic, secs, total, right, done }`.
+- `study/c-<id>`: `{ topic, type, front, back, step, due, n, last }`, um flashcard (`type`: `lei`, `prazo` ou `excecao`). Criado à mão ou importado (Meus cartões → Importar) de texto com um cartão por linha, `frente<tab>verso` ou `frente;verso`; `#` no início é ignorado, marcas HTML saem, frente até 500 e verso até 1500 caracteres, frente repetida no tópico é ignorada (`parseCards`).
 
 A cópia em JSON inclui `study`.
 
@@ -116,6 +117,7 @@ A cópia em JSON inclui `study`.
 
 1. Cada matéria aparece no ciclo `weight` vezes por volta; inglês tem peso 1 e sempre está no plano montado pela IA.
 2. Questão errada volta em 1 dia; acertando as revisões, em 7 e 30 dias, e sai.
+   Flashcard é diferente: todo cartão novo entra na fila para o dia seguinte (`newCard`) e segue a mesma sequência; ao sair da fila continua em "Meus cartões". A revisão de cartões não gera `log-` nem conta tempo.
 3. A IA só é chamada depois de um toque; a resposta passa por `question()` ou `clean()` e por `esc()`. As questões são marcadas como geradas por IA.
 4. O ciclo avança ao concluir o bloco. Um bloco conta no máximo 3 horas (meta mostrada: 50 min, inglês 15). Sair de `#estudo` ou ocultar a página pausa o cronômetro; voltar retoma.
 5. Sem chave de IA, o que já foi salvo continua disponível, e cada tópico do plano pronto tem um resumo base em `resumos.json` (`{ <tópico>: { what, rules, examples, traps, fontes: [{nome,url}] } }`, escrito por IA, com link para conferência). Ele é só leitura, nunca vai para `mt-db`; o resumo salvo em `study/sum-<tópico>` vale mais, e com base a IA só gera resumo se a pessoa tocar em "Gerar com IA".

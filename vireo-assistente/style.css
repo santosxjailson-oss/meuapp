@@ -105,6 +105,7 @@ progress::-webkit-progress-value{background:var(--act);border-radius:var(--radiu
 .study h2,.study h3,.study p{margin:0}
 .study ul{padding-left:var(--sp-18)}
 .pre{white-space:pre-line}
+.flash{min-height:var(--results-h);align-content:center;text-align:center;overflow-wrap:anywhere}
 .distribution.weekly{grid-template-columns:1fr 2fr 5ch}
 .chips{display:grid;gap:var(--sp-8)}
 .chips .btn{text-align:left}

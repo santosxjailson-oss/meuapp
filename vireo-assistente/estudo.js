@@ -1,13 +1,13 @@
 import './ai.js'; // ordem de execução: não remova
 /* Módulo Estudo: ciclo com peso, resumo e questões gerados pela IA, revisão em 1, 7 e 30 dias
    caderno de questões e bancas. Coleção `study`: plan, pos, bancas, guia-<banca>, sum-<tópico>,
-   q-<id> e log-<data>-<id>.
+   q-<id>, c-<id> (flashcards) e log-<data>-<id>.
    Só grava quando a pessoa age; o que a IA devolve passa por question() ou clean() e por esc(). */
 import { $, app, clone, dlg, esc, fold, render, shell, toast, today, iso, uid, view } from './app.js';
 import { flush, put, study } from './storage.js';
 import { metrics } from './dashboard.js';
 import { aiAsk, aiButton, aiConfig, aiTo, clean, list as list_, obj, str, int } from './ai.js';
-import { BASE, answer, needsReview, question, queue, parseBancas, score, advance, progress, mergeBank } from './ciclo.js';
+import { BASE, answer, needsReview, question, queue, parseBancas, score, advance, progress, mergeBank, newCard, parseCards } from './ciclo.js';
 
 export const studyPlan=()=>study.plan||BASE;
 const save=(id,data)=>{if(data)study[id]=data;else delete study[id];put('study/'+id,data)};
@@ -201,6 +201,65 @@ function askDialog(topic,preset,quiz){
   if(preset&&!busy())send('Explicar de outro jeito',preset);
 }
 
+/* flashcards: registros c-<id>, com a mesma agenda das questões; não geram log nem contam tempo */
+const KINDS={lei:'Lei seca',prazo:'Prazo',excecao:'Exceção'};
+const cards=()=>all('c-');
+const dueCards=()=>cards().filter(c=>c.due&&c.due<=today()).sort((a,b)=>a.due<b.due?-1:1);
+let rc=null; // revisão em andamento: { ids, i, show }
+const topicSelect=current=>`<label>Tópico<select name="topic">${current&&!subjectOf(current)?`<option value="${esc(current)}" selected>${esc(topicName(current))}</option>`:''}${studyPlan().subjects.map(sub=>`<optgroup label="${esc(sub.name)}">${sub.topics.map(t=>`<option value="${esc(t.id)}"${t.id===current?' selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+const kindSelect=current=>`<label>Tipo<select name="type">${Object.entries(KINDS).map(([id,name])=>`<option value="${id}"${id===current?' selected':''}>${name}</option>`).join('')}</select></label>`;
+const formEnd=label=>`<p role="alert"></p><div class="row"><button class="btn main">${label}</button><button class="btn" type="button" data-x>Cancelar</button></div>`;
+function cardDialog(id){
+  const c=id&&study[id];
+  dlg.innerHTML=`<form class="stk" id="cardf"><h2>${c?'Editar cartão':'Novo cartão'}</h2>${topicSelect(c?.topic)}${kindSelect(c?.type)}<label>Frente<textarea name="front" rows="3" maxlength="500" required>${esc(c?.front||'')}</textarea></label><label>Verso (inclua a fonte, como o artigo)<textarea name="back" rows="4" maxlength="1500" required>${esc(c?.back||'')}</textarea></label>${formEnd('Salvar')}</form>`;
+  const form=$('cardf');
+  form.onsubmit=ev=>{
+    ev.preventDefault();
+    const data=Object.fromEntries(new FormData(form));
+    data.front=data.front.trim();data.back=data.back.trim();
+    if(!data.topic||!data.front||!data.back){form.querySelector('[role=alert]').textContent='Preencha o tópico, a frente e o verso.';return}
+    if(c)save(id,{...study[id],...data});else save('c-'+uid(),newCard(data,today()));
+    dlg.close();render();
+  };
+  dlg.showModal();
+}
+function cardImport(){
+  dlg.innerHTML=`<form class="stk" id="cimpf"><h2>Importar cartões</h2><p class="mute">Arquivo de texto com um cartão por linha: frente, tabulação ou ponto e vírgula, e verso.</p>${topicSelect()}${kindSelect()}<label>Arquivo<input type="file" name="file" accept=".txt,.tsv,.csv,text/plain" required></label>${formEnd('Importar')}</form>`;
+  const form=$('cimpf');
+  form.onsubmit=async ev=>{
+    ev.preventDefault();
+    const{topic,type,file}=Object.fromEntries(new FormData(form)),button=form.querySelector('.main'),alert=form.querySelector('[role=alert]');
+    button.disabled=true;
+    let out;
+    try{out=parseCards(await file.text(),cards().filter(c=>c.topic===topic).map(c=>c.front))}
+    catch{alert.textContent='Não consegui ler o arquivo.';button.disabled=false;return}
+    if($('cimpf')!==form||!dlg.open)return;
+    const{repeated,skipped}=out,note=(repeated?' · '+repeated+(repeated>1?' repetidos':' repetido'):'')+(skipped?' · '+skipped+(skipped>1?' recusados':' recusado'):'');
+    if(!out.cards.length){alert.textContent='Nenhum cartão novo no arquivo'+note+'.';button.disabled=false;return}
+    const ids=out.cards.map(card=>{const id='c-'+uid();save(id,newCard({topic,type,...card},today()));return id});
+    dlg.close();render();
+    toast(ids.length+(ids.length>1?' cartões importados':' cartão importado')+note,()=>{ids.forEach(id=>save(id,null));redraw()});
+  };
+  dlg.showModal();
+}
+function cardList(){
+  const list=cards().sort((a,b)=>topicName(a.topic).localeCompare(topicName(b.topic)));
+  const row=c=>`<div class="wrap"><span class="t"><strong>${esc(c.front)}</strong><span class="mute">${esc(topicName(c.topic))} · ${KINDS[c.type]||''}</span></span><button class="btn" data-st="editcard" data-id="${esc(c.id)}">Editar</button><button class="btn" data-st="delcard" data-id="${esc(c.id)}">Excluir</button></div>`;
+  return fold('cartoes','Meus cartões',`<span class="mute">${list.length}</span>`,`${list.length?`<div class="list nested">${list.map(row).join('')}</div>`:'<p class="mute">Cartões de lei seca, prazos e exceções. Voltam em 1, 7 e 30 dias.</p>'}<div class="row"><button class="btn" data-st="newcard">Novo cartão</button><button class="btn" data-st="importcards">Importar</button></div>`);
+}
+function cardScreen(){
+  const c=study[rc.ids[rc.i]],main=(label,a,extra='')=>`<button class="btn${extra} wide" data-st="${a}">${label}</button>`;
+  return shell('Cartões','<button class="link" data-st="endcards">‹ Ciclo</button>','',`<div class="study">
+  <p class="mute">${rc.i+1} de ${rc.ids.length} · ${esc(topicName(c.topic))}</p>
+  <section class="card study flash" aria-live="polite"><p class="mute">${rc.show?'Resposta':KINDS[c.type]||''}</p><p class="pre">${esc(rc.show?c.back:c.front)}</p></section>
+  <div class="quizfoot">${rc.show?main('Acertei','hit',' main')+main('Errei','miss'):main('Mostrar resposta','show',' main')}</div></div>`);
+}
+// Cartão excluído (aqui ou em outro aparelho) é pulado; no fim a revisão se encerra.
+function skipCards(){
+  while(rc&&rc.i<rc.ids.length&&!study[rc.ids[rc.i]]){rc.i++;rc.show=false}
+  if(rc&&rc.i>=rc.ids.length){rc=null;toast('Cartões de hoje revisados')}
+}
+
 /* telas */
 const minutes=secs=>{const m=Math.round(secs/60);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const clockText=secs=>String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
@@ -218,10 +277,10 @@ const weekLogs=()=>{
 /* dados de hoje para a tela Início; o bloco sai da lista depois de um concluído no dia */
 export function studyToday(){
   const next=nextBlock(),done=logs().some(l=>l.date===today()&&l.topic&&l.done);
-  return{review:due().length,next:next&&!done?{subject:next.subject.name,topic:next.topic.name}:null};
+  return{review:due().length,cards:dueCards().length,next:next&&!done?{subject:next.subject.name,topic:next.topic.name}:null};
 }
 function home(){
-  const next=nextBlock(),review=due(),Q=questions(),plan=studyPlan();
+  const next=nextBlock(),review=due(),flash=dueCards().length,Q=questions(),plan=studyPlan();
   const week=weekLogs();
   const rows=plan.subjects.map(sub=>{
     const mine=Q.filter(q=>sub.topics.some(t=>t.id===q.topic)&&ofBanca(q,selected())),seen=Q.filter(q=>q.n&&sub.topics.some(t=>t.id===q.topic));
@@ -233,9 +292,10 @@ function home(){
   return shell('Estudo','',views(),`<div class="study">
   ${next?`<section class="hero"><p class="eyebrow">${next.weak?'Reforço · abaixo de 70%':'Próximo no ciclo'}</p><h2>${esc(next.subject.name)}</h2><p>${esc(next.topic.name)}</p><button class="btn main wide" data-st="start">Começar</button></section>`:'<div class="card empty"><h2>Plano sem tópicos</h2><p>Monte outro plano com IA.</p></div>'}
   ${bancas().length?`<label>Banca das questões<select id="sbanca"><option value="">Qualquer banca</option>${bancas().map(b=>`<option value="${esc(b.id)}"${b.id===selected()?' selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`:''}
-  ${review.length?`<section class="card study"><h2>Revisar hoje</h2><p class="mute">${review.length} ${review.length>1?'questões':'questão'} · ${esc([...new Set(review.map(q=>topicName(q.topic)))].slice(0,3).join(' · '))}</p><button class="btn wide" data-st="review">Revisar</button></section>`:''}
+  ${review.length||flash?`<section class="card study"><h2>Revisar hoje</h2><p class="mute">${[review.length&&review.length+(review.length>1?' questões':' questão'),flash&&flash+(flash>1?' cartões':' cartão')].filter(Boolean).join(' · ')}</p>${review.length?'<button class="btn wide" data-st="review">Revisar questões</button>':''}${flash?'<button class="btn wide" data-st="cards">Revisar cartões</button>':''}</section>`:''}
   <section class="card study"><h2>Semana · ${minutes(week.reduce((n,l)=>n+l.secs,0))}</h2>${active.length?`<div class="list nested">${active.map(r=>`<div><span class="t">${esc(r.sub.name)}<br><span class="mute">${r.rate||'Sem respostas'}</span></span><span class="mute">${minutes(r.secs)}</span></div>`).join('')}</div>`:'<p class="mute">O tempo e o acerto por matéria aparecem aqui.</p>'}</section>
   ${fold('caderno','Caderno de questões',`<span class="mute">${Q.length}</span>`,`${book.length?'':'<p class="mute">Nenhuma questão desta banca ainda. Toque em Começar.</p>'}<div class="list nested">${book.map(r=>`<div class="wrap"><span class="t"><strong>${esc(r.sub.name)}</strong><span class="mute">${r.mine.length} ${r.mine.length===1?'questão':'questões'}</span></span>${train&&r.sub.id?`<button class="btn" data-st="train" data-id="${esc(r.sub.id)}">Treinar</button>`:''}${r.mine.length?`<button class="btn" data-st="book" data-id="${esc(r.sub.id)}">Responder</button>`:''}${r.wrong.length?`<button class="btn" data-st="wrong" data-id="${esc(r.sub.id)}">Só as que errei (${r.wrong.length})</button>`:''}</div>`).join('')}</div><button class="btn" data-st="import">Importar questões</button>`)}
+  ${cardList()}
   ${bancaSection(Q)}
   </div>`);
 }
@@ -335,6 +395,7 @@ function endScreen(){
 }
 export function studyView(){
   tickOn();
+  if(!s&&rc){skipCards();if(rc)return cardScreen()}
   return!s?(panel?panelScreen():home()):s.screen==='study'?studyScreen():s.screen==='end'?endScreen():quizScreen();
 }
 let ticking=0;
@@ -388,6 +449,26 @@ app.addEventListener('click',ev=>{
   else if(a==='import'){const input=Object.assign(document.createElement('input'),{type:'file',accept:'.json,application/json'});input.onchange=()=>input.files[0]&&importBank(input.files[0]);input.click();return}
   else if(a==='guide')makeGuide(b.dataset.id);
   else if(a==='panel'||a==='closepanel')panel=a==='panel';
+  else if(a==='newcard')return cardDialog();
+  else if(a==='editcard')return cardDialog(b.dataset.id);
+  else if(a==='importcards')return cardImport();
+  else if(a==='delcard'){
+    const{id}=b.dataset,old=study[id];
+    if(!old)return;
+    save(id,null);toast('Cartão excluído',()=>{save(id,old);redraw()});
+  }
+  else if(a==='cards'){const ids=dueCards().map(c=>c.id);if(ids.length)rc={ids,i:0,show:false}}
+  else if(a==='endcards')rc=null;
+  else if(a==='show'||a==='hit'||a==='miss'){
+    // Toque duplo não pode mostrar e responder de uma vez.
+    if(!rc||ev.detail>1)return;
+    const id=rc.ids[rc.i];
+    if(a==='show')rc.show=true;
+    else if(study[id]){save(id,answer(study[id],a==='hit',today()));rc.i++;rc.show=false}
+    render();
+    app.querySelector('.quizfoot .main')?.focus({preventScroll:true});
+    return;
+  }
   else if(!s)return;
   else if(a==='home')leave();
   else if(a==='pause'){if(s.since){stopClock();saveLog()}else resumeClock()}
@@ -427,6 +508,7 @@ app.addEventListener('click',ev=>{
   else if(a==='end')finish();
   render();
   if(['panel','closepanel','topic','next','start','train','quiz','end','reinforce','go','check'].includes(a))scrollTo(0,0);
+  if(a==='cards'||a==='endcards')scrollTo(0,0);
   if(a==='panel'||a==='closepanel')app.querySelector('[data-st="'+a+'"]')?.focus({preventScroll:true});
   if(a==='go'||a==='check')app.querySelector('[data-st="go"][aria-pressed="true"]')?.focus({preventScroll:true});
 });

@@ -63,7 +63,8 @@ function agenda(study,diet){
   const list=[];
   if(active)list.push({title:'Continuar treino',when:active.date===today()?'':dm(active.date),detail:about+' · '+completed(s).length+(completed(s).length===1?' série feita':' séries feitas'),...launch('Continuar')});
   if(due)list.push({...due,now:true});
-  if(study.review)list.push({title:'Revisar questões',detail:study.review+(study.review>1?' questões':' questão')+' para hoje',href:'#estudo',label:'Revisar'});
+  const toReview=[study.review&&n(study.review,'questão').replace('questãos','questões'),study.cards&&n(study.cards,'cartão').replace('cartãos','cartões')].filter(Boolean);
+  if(toReview.length)list.push({title:'Revisar',detail:toReview.join(' · ')+' para hoje',href:'#estudo',label:'Revisar'});
   if(!planned().length&&!active)list.push({title:'Monte sua ficha',detail:'Adicione os exercícios para começar',href:'#ficha',label:'Criar ficha'});
   else if(!active&&!restDay&&!s?.finished)list.push({title:'Treinar',detail:about,...launch('Iniciar treino')});
   if(study.next)list.push({title:'Estudar '+study.next.subject,detail:study.next.topic,href:'#estudo',label:'Começar'});
