@@ -1,6 +1,6 @@
 import './dashboard.js'; // ordem de execução: não remova
 import { ICON } from './icones.js';
-import { aiButton, aiConfig, aiTo, aiReadDiet, aiRound, amountOf } from './ai.js';
+import { aiButton, aiConfig, aiReadFoods, aiRound, aiTo, amountOf } from './ai.js';
 /* Módulo Dieta do app Vireo. Expõe window.criarDieta(api); quem chama é o app.js.
    Não depende de bibliotecas. Todo texto do usuário passa por esc() antes de virar HTML. */
 window.criarDieta = (api) => {
@@ -102,7 +102,7 @@ window.criarDieta = (api) => {
     const item = (x) => {
       if (x.text) return textItem(clip(x.name, 400));
       const unit = UNITS.includes(x.unit) ? x.unit : 'porção', w = measure(unit) ? amountOf(x.w) : 0;
-      return { id: uid(), name: clip(x.name, 80), qty: amountOf(x.qty) || 1, unit, ...(w ? { w } : {}), kcal: amountOf(x.kcal), p: amountOf(x.p), c: amountOf(x.c), g: amountOf(x.g) };
+      return { id: uid(), name: clip(x.name, 80), qty: amountOf(x.qty) || 1, unit, ...(w ? { w } : {}), kcal: amountOf(x.kcal), p: amountOf(x.p), c: amountOf(x.c), g: amountOf(x.g), ...(x.src ? { src: x.src } : {}) };
     };
     const meals = (out.meals || []).slice(0, 20).map((m, i) => {
       const options = (m.options || []).slice(0, 26).map((o) => newOption(clip(o.name, 20), (o.items || []).slice(0, 40).map(item).filter((x) => x.name))).filter((o) => o.items.length);
@@ -110,7 +110,7 @@ window.criarDieta = (api) => {
       const meal = { id: uid(), name: clip(m.name, 60) || 'Refeição ' + (i + 1), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(m.time) ? m.time : '', ...(days.length && days.length < 7 ? { days } : {}), items: options[0]?.items || [] };
       if (options.length > 1) { options.forEach((o) => (o.name ||= letter(options))); meal.options = options; use(meal, options[0].id); }
       return meal;
-    }).filter((m) => m.items.length);
+    });
     return { meals, tips: clip(out.tips, 4000) };
   }
 
@@ -202,9 +202,9 @@ window.criarDieta = (api) => {
   const fab = (a, text) => `<div class="fab"><button class="btn main" data-a="${a}">${text}</button></div>`;
   const section = (list, title, text) => {
     const day = tab === 'dia', next = day ? list.find((m) => !m.done)?.id : null, copy = day && eaten().some(differs);
-    const empty = `<div class="card empty"><h2>${title}</h2><p>${text}</p><div class="row">${day ? '' : '<button class="btn" data-a="import">Importar dieta</button>'}<button class="btn main" data-a="newmeal">Adicionar refeição</button></div></div>`;
-    return `<section class="sec"><div class="head"><h2>Refeições</h2>${copy ? `<button class="link" data-a="copyday">Copiar ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div>
-      ${list.length ? `<ol class="tl">${list.map((m) => card(m, next)).join('')}</ol>${day ? '<div class="row"><button class="link" data-a="newmeal">${ICON.plus} Adicionar refeição</button></div>' : ''}` : empty}</section>`;
+    const empty = `<div class="card empty"><h2>${title}</h2><p>${text}</p><div class="row${day ? '' : ' tight'}">${day ? '' : aiButton('dieta') || '<button class="btn" data-a="import">Importar</button>'}<button class="btn main" data-a="newmeal">${day ? 'Adicionar refeição' : 'Adicionar'}</button></div></div>`;
+    return `<section class="sec"><div class="head"><h2>Refeições</h2>${!day && list.length ? aiButton('dieta') : ''}${copy ? `<button class="link" data-a="copyday">Copiar ${log.date === today() ? 'de ontem' : 'do dia anterior'}</button>` : ''}</div>
+      ${list.length ? `<ol class="tl">${list.map((m) => card(m, next)).join('')}</ol>${day ? `<div class="row"><button class="link" data-a="newmeal">${ICON.plus} Adicionar refeição</button></div>` : ''}` : empty}</section>`;
   };
   const firstLine = (s) => esc(String(s || '').split('\n')[0].slice(0, 48));
   const comboList = () => Object.entries(stores.combos).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt'));
@@ -224,7 +224,7 @@ window.criarDieta = (api) => {
       const picker = `<div class="days" role="group" aria-label="Dia da semana">${ORDER.map((d) => `<button data-wd="${d}" aria-pressed="${d === w}" aria-label="${WDL[d]}">${WD[d]}</button>`).join('')}</div>`;
       const F = Object.entries(stores.foods).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt'));
       const saved = `<div class="list nested">${F.map(([id, f]) => `<div><span class="t"><strong>${esc(f.name)}</strong><span class="mute">${esc(amount(f))}${f.kcal === '' ? '' : ', ' + show(f.kcal, 'kcal') + ' kcal'}</span></span><button class="link" data-a="delfood" data-f="${esc(id)}" aria-label="Excluir ${esc(f.name)} dos salvos">Excluir</button></div>`).join('')}</div>`;
-      return shell('Dieta', P.meals.length ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${aiButton('dieta')}${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
+      return shell('Dieta', P.meals.length && !aiConfig().key ? '<button class="btn" data-a="import">Importar dieta</button>' : '', tabs + picker, `${summary(t, goal, `${show(t.kcal, 'kcal')}${g ? ' / ' + show(g, 'kcal') : ''} kcal`, 'Total de ' + WDL[w], `<span class="mute">${planLeft(t, goal)}</span>${goalBtn}`)}
         ${section(list, P.meals.length ? 'Nenhuma refeição neste dia da semana' : 'Nenhuma refeição no plano', 'Cadastre as refeições que se repetem. Elas aparecem no Diário nos dias escolhidos, prontas para marcar.')}
         <div class="sec">${combos()}${P.tips != null ? fold('tips', 'Orientações', firstLine(P.tips), `<label>Texto das orientações<textarea id="dtips" maxlength="4000" rows="8">${esc(P.tips)}</textarea></label>`) : ''}${F.length ? fold('foods', 'Alimentos salvos', F.length === 1 ? '1 alimento' : F.length + ' alimentos', saved) : ''}</div>
         <p class="mute sec">Alimentos das tabelas TACO, 4ª ed., NEPA/UNICAMP, 2011, e TBCA, FoRC/USP (tbca.net.br).</p>${P.meals.length ? fab('newmeal', `${ICON.plus} Adicionar refeição`) : ''}`);
@@ -232,7 +232,7 @@ window.criarDieta = (api) => {
     const M = log.meals.filter((m) => !m.skip), now = log.date === today(), eat = sum(M.filter((m) => m.done));
     const nav = dayNav(log.date, 'ddate');
     const main = `<b id="dkcal">${show(eat.kcal, 'kcal')}</b>${g ? ' / ' + show(g, 'kcal') : ''} kcal`;
-    return shell('Dieta', nav, tabs, `${summary(eat, goal, main, now && g ? `<span id="dleft">${left(eat, goal)}</span>` : 'Consumido', has ? '' : goalBtn)}
+    return shell('Dieta', nav, tabs, `${summary(eat, goal, main, now && g ? `<span id="dleft">${left(eat, goal)}</span>` : 'Consumido')}
       ${section(M, 'Nenhuma refeição neste dia', 'Adicione uma aqui ou monte sua rotina em Plano.')}
       <div class="sec">${combos()}${fold('note', 'Observações', firstLine(log.note) || 'Fome, água, refeição fora de casa', `<label>Anotação do dia<textarea id="dnote" maxlength="1000" placeholder="Fome, água, refeição fora de casa">${esc(log.note)}</textarea></label>`)}${week()}</div>
       ${fab('quick', `${ICON.plus} Registrar alimento`)}`);
@@ -311,10 +311,27 @@ window.criarDieta = (api) => {
     const old = stores.combos[draft.id];
     dlg.innerHTML = `<form method="dialog" id="df"><div class="sheethead"><h2>${old ? 'Editar refeição pronta' : 'Nova refeição pronta'}</h2><button type="button" class="x" data-x aria-label="Fechar">${ICON.close}</button></div>
       <label>Nome<input id="dcn" required maxlength="60" autocomplete="off" placeholder="Ex.: Tapioca com queijo" value="${esc(draft.name)}"></label>
-      ${draft.items.length ? `<div class="list nested">${draft.items.map((x) => `<div><span class="t">${esc(x.name)}${x.text ? '' : `<span class="mute">${esc(amount(x))}${x.kcal === '' ? '' : ', ' + show(x.kcal, 'kcal') + ' kcal'}</span>`}</span>${x.text ? '' : `<button type="button" class="link" data-e="${esc(x.id)}" aria-label="Editar ${esc(x.name)}">Editar</button>`}<button type="button" class="link" data-r="${esc(x.id)}" aria-label="Remover ${esc(x.name)}">Remover</button></div>`).join('')}</div><p class="mute">Total: ${comboInfo(draft)}</p>` : '<p class="mute">Adicione os alimentos que fazem parte dela.</p>'}
-      <div class="row"><button type="button" class="link" id="dcadd">${ICON.plus} Alimento</button></div><p class="mute" id="dchint" role="status"></p>${actions(old)}</form>`;
+      ${draft.items.length ? `<div class="list nested">${draft.items.map((x) => `<div><span class="t">${esc(x.name)}${x.text ? '' : `<span class="mute">${esc(amount(x))}${x.kcal === '' ? '' : ', ' + show(x.kcal, 'kcal') + ' kcal'}${x.src ? ', ' + esc(x.src) : ''}</span>`}</span>${x.text ? '' : `<button type="button" class="link" data-e="${esc(x.id)}" aria-label="Editar ${esc(x.name)}">Editar</button>`}<button type="button" class="link" data-r="${esc(x.id)}" aria-label="Remover ${esc(x.name)}">Remover</button></div>`).join('')}</div><p class="mute">Total: ${comboInfo(draft)}</p>` : '<p class="mute">Adicione os alimentos que fazem parte dela.</p>'}
+      ${aiConfig().key ? `<label>Alimentos para a IA<textarea id="dcai" rows="3" maxlength="4000" placeholder="Ex.: 2 ovos, 1 pão francês e café com leite"></textarea></label><button type="button" class="btn" id="dcgo">Adicionar com IA</button><p class="mute">O texto e nomes parecidos dos seus alimentos salvos são enviados ${aiTo()}.</p>` : ''}<div class="row"><button type="button" class="link" id="dcadd">${ICON.plus} Alimento</button></div><p class="mute" id="dchint" role="status"></p>${actions(old)}</form>`;
     $('dcn').oninput = () => (draft.name = $('dcn').value);
     $('dcadd').onclick = () => foodForm(draft);
+    if ($('dcgo')) $('dcgo').onclick = async () => {
+      // Sem nada escrito, a IA calcula os itens que estão só em texto.
+      const typed = $('dcai').value.trim(), loose = typed ? [] : draft.items.filter((x) => x.text);
+      const text = typed || loose.map((x) => x.name).join('\n');
+      if (!text) { $('dchint').textContent = 'Escreva os alimentos.'; return; }
+      const form = $('df'), round = aiRound, button = $('dcgo');
+      button.disabled = true; $('dchint').textContent = 'Lendo…';
+      let out, error;
+      try { out = await aiReadFoods(text); if (!out.items.length) throw Error('A IA não encontrou alimentos nesse texto.'); } catch (err) { error = err; }
+      // Diálogo fechado ou refeito durante a espera: a resposta é descartada.
+      if (round !== aiRound || !form.isConnected) return;
+      if (error) { button.disabled = false; $('dchint').textContent = error.message; return; }
+      draft.items = [...draft.items.filter((x) => !loose.includes(x)), ...out.items];
+      draft.name ||= out.name;
+      comboForm(draft);
+      $('dchint').textContent = out.warning || 'Confira os alimentos antes de salvar.';
+    };
     dlg.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => foodForm(draft, draft.items.find((x) => x.id === b.dataset.e))));
     dlg.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { draft.items = draft.items.filter((x) => x.id !== b.dataset.r); comboForm(draft); }));
     $('df').onsubmit = (e) => {
@@ -351,29 +368,15 @@ window.criarDieta = (api) => {
   }
   function importForm() {
     const n = plan().meals.length;
-    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label>${aiConfig().key ? '<button class="btn" type="button" id="dai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado é enviado '+aiTo()+'.</p>' : '<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
+    dlg.innerHTML = `<form method="dialog" id="df"><h2>Importar dieta</h2><label>Texto da dieta<textarea id="dimp" rows="8" maxlength="30000" placeholder="REFEIÇÃO 1 – Café da manhã&#10;Opção A&#10;• 2 fatias de pão integral"></textarea></label><p class="mute">Com uma chave de IA em Perfil, a IA lê e organiza o texto.</p><div id="dprev" role="status"></div>${n ? `<fieldset class="checks"><label><input type="checkbox" id="drep" checked>Substituir ${n === 1 ? 'a refeição atual' : 'as ' + n + ' refeições atuais'} do plano</label></fieldset>` : ''}<div class="row"><button class="btn main" type="submit" id="dgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
     let found = { meals: [], tips: '' };
     const items = (list) => `<ul>${list.map((x) => `<li>${x.text ? esc(x.name) : `${esc(amount(x))} de ${esc(x.name)}, ${show(x.kcal, 'kcal')} kcal`}</li>`).join('')}</ul>`;
     const preview = () => {
       $('dgo').disabled = !found.meals.length;
-      $('dprev').innerHTML = found.meals.length ? found.meals.map((m) => `<details><summary>${esc(m.name)}: ${m.options ? 'opções ' + m.options.map((o) => esc(o.name)).join(', ') : m.items.length + ' itens'}</summary>${m.options ? m.options.map((o) => `<p><strong>Opção ${esc(o.name)}</strong></p>${items(o.items)}`).join('') : items(m.items)}</details>`).join('') + (found.tips ? '<p class="mute">Orientações reconhecidas.</p>' : '') : $('dimp').value.trim() ? '<p class="mute">Nenhuma refeição reconhecida. Comece cada uma com "REFEIÇÃO 1 – Nome" ou use a IA.</p>' : '';
+      $('dprev').innerHTML = found.meals.length ? found.meals.map((m) => `<details><summary>${esc(m.name)}: ${m.options ? 'opções ' + m.options.map((o) => esc(o.name)).join(', ') : m.items.length + ' itens'}</summary>${m.options ? m.options.map((o) => `<p><strong>Opção ${esc(o.name)}</strong></p>${items(o.items)}`).join('') : items(m.items)}</details>`).join('') + (found.tips ? '<p class="mute">Orientações reconhecidas.</p>' : '') : $('dimp').value.trim() ? '<p class="mute">Nenhuma refeição reconhecida. Comece cada uma com "REFEIÇÃO 1 – Nome"</p>' : '';
     };
     $('dimp').oninput = () => {
       found = parse($('dimp').value); preview();
-      if ($('dai')) $('dai').disabled = !$('dimp').value.trim();
-    };
-    if ($('dai')) $('dai').onclick = async () => {
-      const text = $('dimp').value.trim(), round = aiRound, button = $('dai');
-      button.disabled = true; $('dgo').disabled = true; $('dprev').innerHTML = '<p class="mute">Organizando…</p>';
-      let result, error;
-      try { result = fromAI(await aiReadDiet(text)); if (!result.meals.length) throw Error('A IA não encontrou refeições nesse texto.'); } catch (err) { error = err; }
-      // Diálogo fechado ou texto alterado durante a espera: a resposta é descartada.
-      if (round !== aiRound || text !== $('dimp').value.trim()) return;
-      button.disabled = false;
-      if (error) { found = parse(text); preview(); $('dprev').insertAdjacentHTML('afterbegin', `<p>${esc(error.message)}</p>`); return; }
-      found = result; preview();
-      $('dprev').insertAdjacentHTML('afterbegin', '<p class="mute">Organizado pela IA. Calorias, macros e pesos são estimativas: confira antes de salvar.</p>');
-      if (aiConfig().auto) $('df').requestSubmit();
     };
     $('df').onsubmit = (e) => {
       e.preventDefault(); if (!found.meals.length) return;
@@ -392,6 +395,16 @@ window.criarDieta = (api) => {
     if (!w.length) return Object.values(stores.foods).sort((a, b) => (b.uses || 0) - (a.uses || 0) || (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
     const hit = (a) => a.filter((f) => w.every((x) => f.key.includes(x))).sort((a, b) => b.key.startsWith(w[0]) - a.key.startsWith(w[0]) || a.key.length - b.key.length);
     return [...hit(Object.values(stores.foods).map((f) => ({ ...f, key: norm(f.name) }))), ...hit(T || [])].slice(0, 12);
+  }
+  // Alimentos parecidos (seus e das tabelas) para a IA escolher; o primeiro termo precisa aparecer.
+  async function candidates(q) {
+    const w = norm(q).split(/[^a-z0-9]+/).filter((x) => x.length > 1);
+    if (!w.length) return [];
+    const pool = [...Object.values(stores.foods).map((f) => ({ ...f, src: f.src || 'seus alimentos', key: norm(f.name) })), ...(await table() || [])];
+    const score = (f) => w.filter((x) => f.key.includes(x)).length;
+    return pool.filter((f) => f.key.includes(w[0]) && f.kcal !== '' && (!measure(f.unit) || f.w))
+      .map((f) => [score(f), f]).sort((a, b) => b[0] - a[0] || b[1].key.startsWith(w[0]) - a[1].key.startsWith(w[0]) || a[1].key.length - b[1].key.length)
+      .slice(0, 10).map(([, f]) => f);
   }
   // mealId é a refeição de destino, ou o rascunho quando se está montando uma refeição pronta
   // refeições ainda não criadas no dia, oferecidas na troca: só entram ao salvar o alimento
@@ -589,6 +602,6 @@ window.criarDieta = (api) => {
   const input = (t) => { if (t.id === 'dnote') { log.note = t.value; saveLog(); } else if (t.id === 'dtips') { const p = clone(plan()); p.tips = t.value; savePlan(p); } };
   const changeEv = (t) => { if (t.id === 'ddate' && t.value && t.value <= today()) { date = t.value === today() ? null : t.value; render(); } };
   // usado pela IA: troca as refeições do plano e devolve como desfazer
-  const replaceMeals = (meals) => { const old = clone(plan()); viewing.clear(); savePlan({ ...clone(old), meals }); return () => savePlan(old); };
-  return { stores, plan, replaceMeals, units: UNITS, view, agenda, openPlan, openMeal, click, input, change: changeEv };
+  const replaceMeals = (meals, tips) => { const old = clone(plan()); viewing.clear(); savePlan({ ...clone(old), meals, ...(tips ? { tips } : {}) }); return () => savePlan(old); };
+  return { stores, plan, replaceMeals, fromAI, candidates, units: UNITS, view, agenda, openPlan, openMeal, click, input, change: changeEv };
 };

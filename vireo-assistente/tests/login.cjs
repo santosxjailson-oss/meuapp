@@ -5,10 +5,11 @@ const vm=require('node:vm');
 const path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'..','login.js'),'utf8').replace(/^import .*$/gm,'');
 
-async function run({search='',hash='',verifier,logged=false,guest=false}){
+async function run({search='',hash='',verifier,logged=false,guest=false,fail}){
   const r={calls:[],opened:false,url:null};
-  const els={},el=id=>els[id]??={textContent:'',open:false,addEventListener(){},reset(){},close(){this.open=false},showModal(){this.open=r.opened=true}};
-  const c={URLSearchParams,$:el,sbFetch(){},account:()=>logged,signIn:async(...a)=>r.calls.push(a),
+  const els={},el=id=>els[id]??={textContent:'',open:false,on:{},password:{},email:{value:''},addEventListener(e,f){this.on[e]=f},setAttribute(){},querySelector:()=>el('submit'),reset(){},close(){this.open=false},showModal(){this.open=r.opened=true}};
+  r.el=el;
+  const c={URLSearchParams,$:el,ICON:{},addEventListener(){},sbFetch(){},account:()=>logged,signIn:async(...a)=>{if(fail)throw {status:fail};r.calls.push(a)},
     location:{search,hash,pathname:'/'},history:{replaceState:(a,b,u)=>r.url=u},
     localStorage:{getItem:()=>guest?'1':null},sessionStorage:{getItem:()=>verifier??null,removeItem(){}},document:{addEventListener(){}}};
   vm.createContext(c);vm.runInContext(code,c);
@@ -34,5 +35,11 @@ async function run({search='',hash='',verifier,logged=false,guest=false}){
   r=await run({search:'?code=abc'}); // código sem verificador: não troca
   assert.equal(r.calls.length,0);
   assert.ok(r.opened);
+  for(const [fail,msg] of [[400,/incorretos/],[429,/Muitas tentativas/],[503,/indisponível/],[undefined,null]]){
+    r=await run({fail});
+    await r.el('login').on.submit({preventDefault(){}});
+    if(msg)assert.match(r.el('gatemsg').textContent,msg);else assert.equal(r.calls.length,1);
+    assert.equal(r.el('submit').disabled,false);
+  }
   console.log('OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

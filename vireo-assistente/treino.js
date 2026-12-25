@@ -5,7 +5,7 @@ import { $, CHECK, D, ORD, app, br, clone, cur, date, day, dayNav, days, dlg, dm
 import { put } from './storage.js';
 import { begin, exKey, openEx, sessionBar } from './workout.js';
 import { bindPicker, figure, loadCatalog, picker, plain, searchCatalog } from './imagens.js';
-import { aiButton, aiConfig, aiExercise, aiTo, aiReadPlan, aiRound, reuse } from './ai.js';
+import { aiButton, aiConfig, aiExercise, reuse } from './ai.js';
 /* módulo de treino: execução do dia e ficha */
 export const blank=n=>Array.from({length:n},()=>({kg:'',reps:'',done:false}));
 export const fromPlan=p=>({group:muscle(p),id:p.id,name:p.name,reps:p.reps,rest:p.rest,alt:!!p.alt,tip:p.tip||'',img:p.img||'',sets:blank(p.sets)});
@@ -49,7 +49,7 @@ export function ficha(){
   const L=items(day),s=sess[today()+'-'+day];
   const go=L.length||s&&real(s)?`<button class="btn" data-a="train">${s?.finished?'Ver treino':s&&real(s)?'Retomar treino':'Treinar este dia'}</button>`:'';
   const note=fixed(s)&&!s.finished?'<p class="mute">O treino deste dia já começou hoje. Mudanças aqui valem a partir do próximo.</p>':'';
-  return shell('Treino','',modes()+days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>${ICON.up}</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>${ICON.down}</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}${note}<div class="row">${go}<button class="btn" data-a="importplan">Importar ficha</button>${aiButton('treino')}</div></div>`);
+  return shell('Treino','',modes()+days(ORD),`<div class="sec m-0"><div class="head"><h2>${D[day]}</h2><button class="btn main" data-a="new">Adicionar exercício</button></div>${L.length?`<div class="card list">${L.map((p,i)=>`<div data-p="${i}"><span class="t"><strong>${esc(p.name)}</strong><span class="mute">${esc(p.sets)} × ${esc(p.reps)}, pausa de ${esc(p.rest)} s${p.alt?', alternado':''}</span></span><button class="mv" data-a="up" aria-label="Subir ${esc(p.name)}" ${i?'':'disabled'}>${ICON.up}</button><button class="mv" data-a="down" aria-label="Descer ${esc(p.name)}" ${i<L.length-1?'':'disabled'}>${ICON.down}</button><button class="link" data-a="edit" aria-label="Editar ${esc(p.name)}">Editar</button></div>`).join('')}</div>`:'<div class="card empty">Dia de descanso. Adicione um exercício para treinar neste dia.</div>'}${note}<div class="row">${go}${aiButton('treino')||'<button class="btn" data-a="importplan">Importar ficha</button>'}</div></div>`);
 }
 export const savePlan=d=>put('plan/'+d,plan[d]);
 
@@ -71,7 +71,7 @@ function parsePlan(text){
   return{days:[...found].map(([day,list])=>({day,items:list})),skipped};
 }
 // Texto ou IA passam pela mesma conferência antes da prévia.
-function planDays(out){
+export function planDays(out){
   const byDay=new Map();
   for(const {day:d,items:list} of out.days||[]){
     if(!Number.isInteger(d)||d<0||d>6)continue;
@@ -81,27 +81,14 @@ function planDays(out){
   return ORD.filter(d=>byDay.has(d)).map(d=>[d,byDay.get(d)]);
 }
 export function importPlan(){
-  const key=aiConfig().key;
-  dlg.innerHTML=`<form method="dialog" id="pf"><h2>Importar ficha</h2><label>Texto da ficha<textarea id="pimp" rows="8" maxlength="30000" placeholder="Segunda&#10;Supino reto 4x8-12 90s&#10;Remada baixa 3x10"></textarea></label>${key?'<button class="btn" type="button" id="pai" disabled>Organizar com IA</button><p class="mute">Ao usar a IA, o texto colado e os nomes dos seus exercícios são enviados '+aiTo()+'.</p>':'<p class="mute">Salve uma chave em Perfil para organizar o texto com IA.</p>'}<div id="pprev" role="status"></div><label class="chk"><input type="checkbox" id="prep" checked>Substituir os exercícios dos dias importados</label><div class="row"><button class="btn main" type="submit" id="pgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
+  dlg.innerHTML=`<form method="dialog" id="pf"><h2>Importar ficha</h2><label>Texto da ficha<textarea id="pimp" rows="8" maxlength="30000" placeholder="Segunda&#10;Supino reto 4x8-12 90s&#10;Remada baixa 3x10"></textarea></label><p class="mute">Com uma chave de IA em Perfil, a IA lê e organiza o texto.</p><div id="pprev" role="status"></div><label class="chk"><input type="checkbox" id="prep" checked>Substituir os exercícios dos dias importados</label><div class="row"><button class="btn main" type="submit" id="pgo" disabled>Salvar</button><button class="btn" type="button" data-x>Cancelar</button></div></form>`;
   let found=[];
   const preview=(days,note='')=>{
     found=days;$('pgo').disabled=!days.length;
-    $('pprev').innerHTML=note+(days.length?days.map(([d,list])=>`<details><summary>${D[d]}: ${list.length===1?'1 exercício':list.length+' exercícios'}</summary><ul>${list.map(x=>`<li>${esc(x.name)}: ${x.sets} × ${esc(x.reps)}, pausa de ${x.rest} s</li>`).join('')}</ul></details>`).join(''):$('pimp').value.trim()?'<p class="mute">Nenhum exercício reconhecido. Escreva o dia da semana e, abaixo, linhas como "Supino reto 4x8-12"'+(key?', ou use a IA.':'.')+'</p>':'');
+    $('pprev').innerHTML=note+(days.length?days.map(([d,list])=>`<details><summary>${D[d]}: ${list.length===1?'1 exercício':list.length+' exercícios'}</summary><ul>${list.map(x=>`<li>${esc(x.name)}: ${x.sets} × ${esc(x.reps)}, pausa de ${x.rest} s</li>`).join('')}</ul></details>`).join(''):$('pimp').value.trim()?'<p class="mute">Nenhum exercício reconhecido. Escreva o dia da semana e, abaixo, linhas como "Supino reto 4x8-12"'+'.'+'</p>':'');
   };
   const local=()=>{const out=parsePlan($('pimp').value),n=out.skipped.length;preview(planDays(out),n&&out.days.length?`<p class="mute">${n===1?'1 linha não reconhecida ficou':n+' linhas não reconhecidas ficaram'} de fora.</p>`:'')};
-  $('pimp').oninput=()=>{local();if(key)$('pai').disabled=!$('pimp').value.trim()};
-  if(key)$('pai').onclick=async()=>{
-    const text=$('pimp').value.trim(),round=aiRound,button=$('pai');
-    button.disabled=true;$('pgo').disabled=true;$('pprev').innerHTML='<p class="mute">Organizando…</p>';
-    let days,error;
-    try{days=planDays(await aiReadPlan(text));if(!days.length)throw Error('A IA não encontrou exercícios nesse texto.')}catch(err){error=err}
-    // Diálogo fechado ou texto alterado durante a espera: a resposta é descartada.
-    if(round!==aiRound||text!==$('pimp').value.trim())return;
-    button.disabled=false;
-    if(error){local();$('pprev').insertAdjacentHTML('afterbegin',`<p>${esc(error.message)}</p>`);return}
-    preview(days,'<p class="mute">Organizado pela IA. Confira os dias, as séries e as repetições antes de salvar.</p>');
-    if(aiConfig().auto)$('pf').requestSubmit();
-  };
+  $('pimp').oninput=local;
   $('pf').onsubmit=ev=>{
     ev.preventDefault();if(!found.length)return;
     const replace=$('prep').checked,before=found.map(([d])=>[d,clone(plan[d]||{items:[]})]);

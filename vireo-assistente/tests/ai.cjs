@@ -39,5 +39,14 @@ const ok=body=>({ok:true,json:async()=>body});
   assert.equal(sent.url,'https://api.anthropic.com/v1/models/claude-opus-5-6');
   reply={ok:false,status:401,text:async()=>''};await assert.rejects(check('sk-ant-ruim'),/O Claude recusou a chave/);
   reply={ok:false,status:529,text:async()=>''};assert.match(await check('sk-nova'),/sobrecarregado/);
+  // Macros da dieta: tabela, medida caseira, valor informado, proporção, recálculo e sem correspondência.
+  const table=[{name:'Arroz',qty:100,unit:'g',kcal:128,p:2.5,c:28,g:0.2,src:'TACO'}];
+  const m={norm:x=>x.toLowerCase(),dieta:{candidates:async()=>table},obj(){},list(){},int:{},aiAsk:async(n,sc,sy,d)=>({choices:d.itens.map(i=>({id:i.id,choice:i.nome==='Nada'?-1:0}))})};
+  vm.createContext(m);vm.runInContext(cut('/* Macros da dieta','/* diálogo: conversa').replace(/^export /gm,''),m);
+  const it=(name,qty,unit,w,extra)=>({name,qty,unit,w,kcal:7,p:1,c:1,g:1,...extra});
+  const items=[it('Arroz',150,'g',0),it('Concha',2,'concha',80),it('Lido',100,'g',0,{informado:true}),it('Whey',40,'g',0),it('Velho',100,'g',0,{recalcular:true}),it('Nada',10,'g',0)];
+  m.meals=[{options:[{items}]}];m.known=[it('Lido',100,'g',0),it('Whey',30,'g',0,{kcal:120}),it('Velho',100,'g',0)];
+  await vm.runInContext('aiMacros(meals,known)',m);
+  assert.deepEqual(items.map(x=>[Math.round(x.kcal),x.src]),[[192,'TACO'],[205,'TACO'],[7,'informado'],[160,undefined],[128,'TACO'],[7,'estimativa']]);
   console.log('OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

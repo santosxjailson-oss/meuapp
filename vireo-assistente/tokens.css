@@ -33,6 +33,7 @@
   --dialog-bg:light-dark(#ffffffd1,#1c1f1ed1);   /* fundo de diálogo */
   --segment-on:light-dark(#fff,#ffffff2e);       /* item ativo do controle segmentado */
   --check-line:light-dark(#3c3c4333,#ffffff33);  /* borda do botão de série não marcado */
+  --field-line:light-dark(#7a847f,#7b8580);      /* borda dos campos do login (3:1) */
   --check-ink:var(--mute);          /* ícone do botão de série não marcado */
   --scrim:#0007;                                 /* fundo atrás de diálogos */
 
@@ -123,6 +124,7 @@
   --content-w:720px;
   --dialog-w:460px;
   --toast-w:440px;
+  --chat-h:40dvh;       /* conversa com a IA, rola por dentro */
   --results-h:232px;    /* lista de resultados de busca */
   --ring:56px;          /* anel de calorias da dieta */
   --tl-dot:12px;        /* marcador da linha do tempo */
